@@ -2,7 +2,7 @@
  * JKK — app.js
  * Tampilan: masuk, navigasi, dan tujuh layar. Data dan antrean simpan ada di data.js, hitungan di logika.js.
  */
-const VERSI = '1.0.0';
+const VERSI = '1.1.0';
 
 // ════════════════════════════════════════════════════════
 // BAGIAN 1: MULAI, MASUK, DAN NAVIGASI
@@ -14,8 +14,14 @@ function kondisiAwal() {
   return {
     current: null, bulan: hariIni().slice(0, 7), hari: hariIni(), sidik: {}, tabel: {}, pernah: {},
     saring: { jenis: '', idKategori: '', dicatatOleh: '', cari: '' }, tampil: 50,
-    periode: 'bulanan', rekapJenis: 'keluar', catat: null, atur: null, galatMuat: null
+    periode: 'bulanan', rekapJenis: 'keluar', catat: null, atur: null, galatMuat: null,
+    beranda: Object.assign({ akhir: hariIni().slice(0, 7) }, pilihanBeranda())
   };
+}
+/** [REV 2026-12-28] Pilihan Beranda diingat di perangkat ini. jenis: '' (gabungan) | masuk | keluar, rentang: 1 | 6 | 12 | semua. */
+function pilihanBeranda() {
+  let p = {}; try { p = JSON.parse(localStorage.getItem('jkkBeranda') || '{}') || {}; } catch (e) {}
+  return { jenis: ['masuk', 'keluar'].includes(p.jenis) ? p.jenis : '', rentang: ['1', '6', '12', 'semua'].includes(p.rentang) ? p.rentang : '6' };
 }
 
 async function initApp() {
@@ -94,6 +100,7 @@ function mulaiSesi(t, pengguna, sesudah) {
 function bukaAplikasi() {
   $('loginScreen').hidden = true; $('appShell').hidden = false; $('loginPin').value = '';
   Antre.pulihkan(); susunTampak(); Simpanan.data();
+  syncBeranda(); syncPasang();
   navigateTo('beranda', { awal: true });
   gambarSinkron(); Antre.jalan();
   if (D.siap) siapkanRiwayat(); else muatAwal();
@@ -152,7 +159,7 @@ function navigateTo(sectionId, opts = {}) {
 // ── MENGGAMBAR ──────────────────────────────────────────────────────────────
 // Satu pintu: layar yang terbuka digambar ulang hanya bila isinya memang berubah.
 const LAYAR = {
-  beranda: { sidik: () => [state.bulan, JKK.beranda(T.ringkasan, state.bulan), T.trx[state.bulan] ? T.trx[state.bulan].slice(0, 5) : 0, T.kategori, T.pengguna, T.pengaturan.batasKuning, state.tabel, !!Antre.gagal], gambar: renderBeranda, kerangka: () => { $('berandaBanner').innerHTML = ''; showLoading('berandaKpi', 'kpi'); showLoading('berandaGrafik', 'chart'); showLoading('berandaKategori', 'list', 5); showLoading('berandaTransaksi', 'list', 5); }, galat: 'berandaKpi' },
+  beranda: { sidik: () => [dataBeranda(), T.kategori, T.pengguna, T.pengaturan.batasKuning, state.tabel, !!Antre.gagal], gambar: renderBeranda, kerangka: () => { $('berandaBanner').innerHTML = ''; showLoading('berandaKpi', 'kpi'); showLoading('berandaGrafik', 'chart'); showLoading('berandaKategori', 'list', 5); showLoading('berandaTransaksi', 'list', 5); }, galat: 'berandaKpi' },
   riwayat: { sidik: () => [state.bulan, T.trx[state.bulan] || 0, T.kategori, T.pengguna, state.saring, state.tampil, !!Antre.gagal], gambar: () => { renderSaring(); renderRiwayat(); }, kerangka: () => showLoading('riwayatIsi', 'list', 7), galat: 'riwayatIsi' },
   rekap: { sidik: () => { const r = rentangRekap(); return [state.periode, state.rekapJenis, JKK.rekap(T.ringkasan, state.periode, r.sampai), T.kategori, T.pengaturan.batasKuning, state.tabel]; }, gambar: renderRekap, kerangka: () => { showLoading('rekapHero', 'hero'); showLoading('rekapGrafik', 'chart'); showLoading('rekapKategori', 'list', 6); showLoading('rekapBanding', 'table', 3); showLoading('rekapRincian', 'table', 5); }, galat: 'rekapHero' },
   kategori: { sidik: () => T.kategori, gambar: renderKategori, kerangka: () => { showLoading('katKeluar', 'list', 7); showLoading('katMasuk', 'list', 4); }, galat: 'katKeluar' },
@@ -525,12 +532,27 @@ function langkahSumbu(maks) {
   const n = Math.ceil(maks / langkah);
   return Array.from({ length: n + 1 }, (_, i) => Math.round(i * langkah * 100) / 100);
 }
-function grafikBatang(seri, { gerak = true } = {}) {
+/** opsi (hanya dipakai Beranda): jenis = satu jenis saja · harian = per tanggal · gulir = bisa digeser · tahun = tulis tahunnya · ketuk = batang membuka bulan itu */
+function grafikBatang(seri, { gerak = true, pilih, jenis, harian, gulir, tahun, ketuk } = {}) {
+  if (jenis || harian || ketuk) return grafikBeranda(seri, { gerak, pilih, jenis, harian, gulir, tahun, ketuk });
   const maks = Math.max(1, ...seri.map(s => Math.max(s.masuk, s.keluar))), sumbu = langkahSumbu(maks), puncak = sumbu[sumbu.length - 1], pct = v => (v / puncak * 100).toFixed(2) + '%';
   const banyak = seri.length > 6 ? ' banyak' : '';
   return `<div class="grafik${gerak ? ' gerak' : ''}${banyak}" aria-hidden="true"><div class="sumbu">${sumbu.map(v => `<span style="bottom:${pct(v)}">${v ? formatRingkas(v) : '0'}</span>`).join('')}</div>
     <div class="bidang">${sumbu.map((v, i) => `<i class="garis${i ? '' : ' dasar'}" style="bottom:${pct(v)}"></i>`).join('')}
     ${seri.map((s, i) => { const lb = labelSeri(s.kunci); return `<div class="kolom" data-kolom="${i}" style="--i:${i}"><span class="btg masuk" style="height:${pct(s.masuk)}"></span><span class="btg keluar" style="height:${pct(s.keluar)}"></span><span class="lb">${banyak ? `<span class="hanya-lebar">${lb.pendek}</span><span class="hanya-hp">${lb.pendek[0]}</span>` : lb.pendek}</span></div>`; }).join('')}</div><div class="petunjuk" hidden></div></div>`;
+}
+/** [REV 2026-12-28] Grafik Beranda: per tanggal, 6 bulan, 1 tahun, atau semua bulan. */
+function grafikBeranda(seri, { gerak, pilih, jenis, harian, gulir, tahun, ketuk }) {
+  const tampil = jenis ? [jenis] : ['masuk', 'keluar'], sumbu = langkahSumbu(Math.max(1, ...seri.map(s => Math.max(...tampil.map(j => s[j]))))), puncak = sumbu[sumbu.length - 1], pct = v => (v / puncak * 100).toFixed(2) + '%';
+  const rapat = !harian && !gulir && seri.length > 6;
+  const label = (s, i) => {
+    const p = labelSeri(s.kunci).pendek;
+    if (harian) return i === 0 || (i + 1) % 5 === 0 ? p : '';
+    return (rapat ? `<span class="hanya-lebar">${p}</span><span class="hanya-hp">${p[0]}</span>` : p) + (tahun && (i === 0 || s.kunci.slice(5) === '01') ? `<small>${s.kunci.slice(0, 4)}</small>` : '');
+  };
+  return `<div class="grafik${gerak ? ' gerak' : ''}${jenis ? ' tunggal' : ''}${harian ? ' harian' : ''}${tahun ? ' tahun' : ''}${gulir ? ' bisa-gulir' : ''}" aria-hidden="true"><div class="sumbu">${sumbu.map(v => `<span style="bottom:${pct(v)}">${v ? formatRingkas(v) : '0'}</span>`).join('')}</div>
+    <div class="bidang">${sumbu.map((v, i) => `<i class="garis${i ? '' : ' dasar'}" style="bottom:${pct(v)}"></i>`).join('')}<div class="gulung"><div class="deret"${gulir ? ` style="min-width:${seri.length * 46}px"` : ''}>
+    ${seri.map((s, i) => `<div class="kolom${s.kunci === pilih ? ' terpilih' : ''}" data-kolom="${i}"${ketuk ? ` data-action="buka-bulan" data-bulan="${s.kunci}"` : ''} style="--i:${Math.min(i, 12)}">${tampil.map(j => `<span class="btg ${j}" style="height:${pct(s[j])}${s[j] ? ';min-height:2px' : ''}"></span>`).join('')}<span class="lb">${label(s, i)}</span></div>`).join('')}</div></div></div><div class="petunjuk" hidden></div></div>`;
 }
 /** Keterangan angka saat batang disentuh atau disorot. */
 function initGrafik() {
@@ -538,14 +560,15 @@ function initGrafik() {
   const tutup = () => { if (aktif) { aktif.classList.remove('on'); const p = aktif.closest('.grafik'); if (p) p.querySelector('.petunjuk').hidden = true; aktif = null; } };
   const buka = e => {
     const k = e.target.closest && e.target.closest('.kolom'); if (k === aktif) return; tutup(); if (!k) return;
-    const g = k.closest('.grafik'), induk = g.closest('[id$="Grafik"]'), s = grafikData[induk.id].seri[Number(k.dataset.kolom)], p = g.querySelector('.petunjuk');
-    p.innerHTML = `<b>${escapeHtml(labelSeri(s.kunci).penuh)}</b><span><i class="masuk"></i>Pemasukan <em>${formatRp(s.masuk)}</em></span><span><i class="keluar"></i>Pengeluaran <em>${formatRp(s.keluar)}</em></span><span class="sls">Selisih <em>${formatRp(s.masuk - s.keluar)}</em></span>`;
+    const g = k.closest('.grafik'), induk = g.closest('[id$="Grafik"]'), s = grafikData[induk.id].seri[Number(k.dataset.kolom)], p = g.querySelector('.petunjuk'), satu = grafikData[induk.id].opsi.jenis;
+    p.innerHTML = `<b>${escapeHtml(labelSeri(s.kunci).penuh)}</b>` + (satu ? `<span><i class="${satu}"></i>${NAMA_JENIS[satu]} <em>${formatRp(s[satu])}</em></span>` : `<span><i class="masuk"></i>Pemasukan <em>${formatRp(s.masuk)}</em></span><span><i class="keluar"></i>Pengeluaran <em>${formatRp(s.keluar)}</em></span><span class="sls">Selisih <em>${formatRp(s.masuk - s.keluar)}</em></span>`);
     p.hidden = false; k.classList.add('on'); aktif = k;
     const a = g.getBoundingClientRect(), b = k.getBoundingClientRect(), x = b.left - a.left + b.width / 2 - p.offsetWidth / 2;
     p.style.left = Math.max(0, Math.min(x, a.width - p.offsetWidth)) + 'px';
   };
   document.addEventListener('pointerover', buka, { passive: true }); document.addEventListener('pointerdown', buka, { passive: true });
-  document.addEventListener('pointerleave', tutup);
+  document.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') tutup(); });      // di HP keterangan tetap tampil setelah jari diangkat
+  document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('gulung')) tutup(); }, { passive: true, capture: true });
 }
 
 // ════════════════════════════════════════════════════════
@@ -555,6 +578,7 @@ const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', '
 const BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const NBSP = '\u00A0', MINUS = '\u2212';
+const NAMA_JENIS = { masuk: 'Pemasukan', keluar: 'Pengeluaran' };
 
 /** Tanggal hari ini di zona waktu WIB, format YYYY-MM-DD. */
 function hariIni() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
@@ -670,33 +694,56 @@ function pilihBulan() {
 // ════════════════════════════════════════════════════════
 // BAGIAN 9: GRAFIK DAN DAFTAR KATEGORI (dipakai Beranda dan Rekap)
 // ════════════════════════════════════════════════════════
-const labelSeri = k => /^\d{4}-\d{2}$/.test(k) ? { pendek: BULAN_PENDEK[Number(k.slice(5)) - 1], penuh: namaBulan(k) } : { pendek: k.replace('-', '–'), penuh: `Tanggal ${k.replace('-', '–')}` };
+const labelSeri = k => /^\d{4}-\d{2}-\d{2}$/.test(k) ? { pendek: String(Number(k.slice(8))), penuh: tglPendek(k) } : /^\d{4}-\d{2}$/.test(k) ? { pendek: BULAN_PENDEK[Number(k.slice(5)) - 1], penuh: namaBulan(k) } : { pendek: k.replace('-', '–'), penuh: `Tanggal ${k.replace('-', '–')}` };
 
 const grafikData = {}, grafikGerak = {}, kunciSeri = s => s.map(x => x.kunci).join();
 /** Tampilkan grafik atau tabelnya. pilih = kunci bulan yang nilainya ditulis di legenda. */
-function renderGrafik(id, seri, pilih) {
-  grafikData[id] = { seri, pilih };
-  const el = $(id), tabel = !!state.tabel[id];
+function renderGrafik(id, seri, pilih, opsi = {}) {
+  grafikData[id] = { seri, pilih, opsi };
+  const el = $(id), tabel = !!state.tabel[id], tampil = opsi.jenis ? [opsi.jenis] : ['masuk', 'keluar'], kaki = opsi.catatan ? `<p class="ringkas">${opsi.catatan}</p>` : '';
   el.removeAttribute('aria-busy');
   const btn = document.querySelector(`[data-action="tabel-grafik"][data-target="${id}"]`);
   btn.textContent = tabel ? 'Lihat grafik' : 'Lihat tabel'; btn.setAttribute('aria-pressed', String(tabel));
+  if (opsi.jenis && seri.some(s => s.masuk || s.keluar) && !seri.some(s => s[opsi.jenis])) {
+    btn.hidden = true;
+    el.innerHTML = `<div class="chart-box"><div class="chart-empty"><div><b>Belum ada ${NAMA_JENIS[opsi.jenis].toLowerCase()} pada rentang ini</b><small>Pilih rentang yang lebih panjang atau bulan lain.</small></div></div></div>`;
+    return;
+  }
   if (!seri.some(s => s.masuk || s.keluar)) {
     btn.hidden = true;
     el.innerHTML = '<div class="chart-box"><div class="chart-empty"><div><b>Grafik muncul setelah transaksi pertama</b><small>Catat satu pemasukan atau pengeluaran untuk mulai.</small></div></div></div>';
     return;
   }
   btn.hidden = false;
+  if (tabel && opsi.ketuk !== undefined) return tabelBeranda(el, seri, tampil, opsi, kaki);
   if (tabel) {
     el.innerHTML = `<div class="tabel-seri"><table class="tabel-ringkas"><caption>Dalam rupiah</caption><thead><tr><th scope="col">${/^\d{4}-/.test(seri[0].kunci) ? 'Bulan' : 'Tanggal'}</th><th scope="col">Masuk</th><th scope="col">Keluar</th><th scope="col">Selisih</th></tr></thead><tbody>
       ${seri.map(s => `<tr><th scope="row">${escapeHtml(labelSeri(s.kunci).pendek)}</th><td>${formatAngka(s.masuk)}</td><td>${formatAngka(s.keluar)}</td><td>${s.masuk < s.keluar ? MINUS : ''}${formatAngka(Math.abs(s.masuk - s.keluar))}</td></tr>`).join('')}</tbody></table></div>`;
     return;
   }
-  const p = pilih && seri.find(s => s.kunci === pilih);
+  const p = opsi.jumlah || (pilih && seri.find(s => s.kunci === pilih));
   const nilai = v => p ? ` <b>${formatRingkas(v)}</b>` : '';
-  const ringkas = seri.map(s => `${labelSeri(s.kunci).penuh}: masuk ${formatRingkas(s.masuk)}, keluar ${formatRingkas(s.keluar)}`).join('; ');
-  const gerak = grafikGerak[id] !== kunciSeri(seri); grafikGerak[id] = kunciSeri(seri);
-  el.innerHTML = `<div class="legenda"><span><i class="masuk"></i>Pemasukan${p ? nilai(p.masuk) : ''}</span><span><i class="keluar"></i>Pengeluaran${p ? nilai(p.keluar) : ''}</span></div>
-    <div class="chart-box" role="img" aria-label="${escapeHtml('Grafik pemasukan dan pengeluaran. ' + ringkas)}">${grafikBatang(seri, { gerak })}</div>`;
+  const ringkas = seri.filter(s => !opsi.harian || tampil.some(j => s[j])).map(s => `${labelSeri(s.kunci).penuh}: ${tampil.map(j => `${j} ${formatRingkas(s[j])}`).join(', ')}`).join('; ');
+  const kunci = kunciSeri(seri) + (opsi.jenis || ''), gerak = grafikGerak[id] !== kunci; grafikGerak[id] = kunci;
+  const gulungLama = !gerak && el.querySelector('.gulung'), geser = gulungLama ? gulungLama.scrollLeft : null;
+  el.innerHTML = `<div class="legenda">${opsi.judul ? `<b class="bulan-pilih">${opsi.judul}</b>` : ''}${tampil.map(j => `<span><i class="${j}"></i>${NAMA_JENIS[j]}${p ? nilai(p[j]) : ''}</span>`).join('')}</div>
+    <div class="chart-box" role="img" aria-label="${escapeHtml(`Grafik ${opsi.jenis ? NAMA_JENIS[opsi.jenis].toLowerCase() : 'pemasukan dan pengeluaran'}. ` + ringkas)}">${grafikBatang(seri, Object.assign({}, opsi, { gerak, pilih }))}</div>${kaki}`;
+  if (opsi.gulir) aturGulung(el, geser);
+}
+
+/** Ruang untuk bilah geser, lalu perlihatkan bulan yang dipilih. */
+function aturGulung(el, geser) {
+  const g = el.querySelector('.gulung'), k = g.querySelector('.kolom.terpilih');
+  g.closest('.grafik').style.setProperty('--sb', g.offsetHeight - g.clientHeight + 'px');
+  if (geser !== null) g.scrollLeft = geser;
+  if (k && (geser === null || k.offsetLeft < g.scrollLeft || k.offsetLeft + k.offsetWidth > g.scrollLeft + g.clientWidth)) g.scrollLeft = k.offsetLeft + k.offsetWidth * 2 - g.clientWidth;
+}
+/** Tabel grafik Beranda. Nama bulan bisa ditekan, jadi pengguna papan ketik juga bisa membuka bulan itu. */
+function tabelBeranda(el, seri, tampil, opsi, kaki) {
+  const satu = tampil.length === 1, baris = opsi.harian ? seri.filter(s => tampil.some(j => s[j])) : seri;
+  const nama = s => { const l = opsi.harian ? labelSeri(s.kunci).pendek : `${labelSeri(s.kunci).pendek} ${s.kunci.slice(0, 4)}`; return opsi.ketuk ? `<button type="button" data-action="buka-bulan" data-bulan="${s.kunci}" aria-label="Buka ${labelSeri(s.kunci).penuh}">${l}</button>` : l; };
+  el.innerHTML = `<div class="tabel-seri${baris.length > 12 ? ' panjang' : ''}"><table class="tabel-ringkas"><caption>Dalam rupiah</caption><thead><tr><th scope="col">${opsi.harian ? 'Tanggal' : 'Bulan'}</th>${satu ? `<th scope="col">${NAMA_JENIS[tampil[0]]}</th>` : '<th scope="col">Masuk</th><th scope="col">Keluar</th><th scope="col">Selisih</th>'}</tr></thead><tbody>
+    ${baris.map(s => `<tr${s.kunci === opsi.bulan ? ' class="terpilih"' : ''}><th scope="row">${nama(s)}</th>${tampil.map(j => `<td>${formatAngka(s[j])}</td>`).join('')}${satu ? '' : `<td>${s.masuk < s.keluar ? MINUS : ''}${formatAngka(Math.abs(s.masuk - s.keluar))}</td>`}</tr>`).join('')}</tbody></table></div>${kaki}`;
 }
 
 /** Daftar kategori dengan batang. maks = jumlah teratas, sisanya digabung menjadi Lainnya. */
@@ -718,17 +765,108 @@ function renderKategoriBatang(id, semua, jenis, { maks = 99, klik = false } = {}
 // ════════════════════════════════════════════════════════
 // BAGIAN 10: LAYAR BERANDA
 // ════════════════════════════════════════════════════════
+/**
+ * [REV 2026-12-28] Semua angka Beranda untuk jenis dan rentang yang dipilih.
+ * Dihitung dari ringkasan bulan dan transaksi yang sudah ada di memori, jadi tidak menunggu server.
+ */
+function dataBeranda() {
+  const p = state.beranda, { jenis, rentang } = p, R = T.ringkasan, kini = hariIni().slice(0, 7), tercatat = Object.keys(R).sort(), pertama = tercatat[0] || kini, trx = T.trx[state.bulan];
+  let bulan = [], dari, sampai;
+  if (rentang === 'semua') {
+    sampai = kini; dari = [pertama, state.bulan, geserBulan(kini, -5)].sort()[0];                 // paling sedikit 6 bulan supaya bentuknya terbaca
+    if (dari < geserBulan(kini, -239)) dari = geserBulan(kini, -239);
+  } else {
+    const n = rentang === '6' ? 6 : 12;
+    if (rentang === '1' || state.bulan > p.akhir || state.bulan < geserBulan(p.akhir, 1 - n)) p.akhir = state.bulan;   // jendela diam selama bulan pilihan masih terlihat
+    sampai = p.akhir; dari = geserBulan(sampai, 1 - n);
+  }
+  for (let ym = dari; ym <= sampai; ym = geserBulan(ym, 1)) bulan.push({ kunci: ym, masuk: R[ym] ? R[ym].m : 0, keluar: R[ym] ? R[ym].k : 0 });
+  const isi = bulan.filter(s => s.kunci >= pertama), stat = { n: isi.length };
+  ['masuk', 'keluar'].forEach(j => {
+    const total = isi.reduce((a, s) => a + s[j], 0), atas = isi.reduce((a, s) => s[j] > (a ? a[j] : 0) ? s : a, null);
+    stat[j] = { total, rata: isi.length ? Math.round(total / isi.length) : 0, puncak: atas && atas.kunci, nilai: atas ? atas[j] : 0 };
+  });
+  let seri = bulan;
+  if (rentang === '1') {
+    seri = Array.from({ length: JKK.hariDalamBulan(state.bulan) }, (_, i) => ({ kunci: `${state.bulan}-${String(i + 1).padStart(2, '0')}`, masuk: 0, keluar: 0 }));
+    (trx || []).forEach(t => { if (t._tunda !== 'ditolak') seri[Number(t.tanggal.slice(8)) - 1][t.jenis] += t.nominal; });
+  }
+  return { jenis, rentang, b: JKK.beranda(R, state.bulan), seri, stat, siap: !!trx, terbaru: trx ? trx.filter(t => !jenis || t.jenis === jenis).slice(0, 5) : null };
+}
+/** Kalimat di bawah grafik. */
+function catatanGrafik(d) {
+  const j = d.jenis || 'keluar', s = d.stat;
+  if (d.rentang === '1') {
+    const atas = d.seri.reduce((a, x) => x[j] > (a ? a[j] : 0) ? x : a, null); if (!atas) return '';
+    const hari = d.b.bulan === hariIni().slice(0, 7) ? Number(hariIni().slice(8)) : d.seri.length;
+    return `${NAMA_JENIS[j]} terbesar tanggal ${Number(atas.kunci.slice(8))}: <b>${formatRp(atas[j])}</b>.${j === 'keluar' ? ` Rata-rata per hari ${formatRp(d.b.keluar / hari)}.` : ''}`;
+  }
+  if (d.jenis) return `Total ${s.n} bulan: <b>${formatRp(s[j].total)}</b>.`;
+  return `Rata-rata per bulan: masuk <b>${formatRp(s.masuk.rata)}</b>, keluar <b>${formatRp(s.keluar.rata)}</b>.${s.keluar.puncak ? ` Pengeluaran tertinggi ${namaBulan(s.keluar.puncak)}, <b>${formatRp(s.keluar.nilai)}</b>.` : ''}`;
+}
+/** Kartu angka saat Beranda menampilkan satu jenis saja. */
+function kartuJenis(d, judulBulan, catatan) {
+  const { jenis, b } = d, s = d.stat[jenis], g = garisMini(b.seri.map(x => x[jenis]), 270, 44), lalu = geserBulan(b.bulan, -1), ini = b.bulan === hariIni().slice(0, 7) ? 'bulan ini' : bulanSaja(b.bulan), v = b[jenis], l = b[jenis + 'Lalu'];
+  const banding = !l ? 'Belum ada catatan' : v === l ? `Sama dengan ${ini}` : `${ini[0].toUpperCase() + ini.slice(1)} ${v > l ? 'naik' : 'turun'} ${formatPersen(Math.abs(v - l) / l * 100)}`;
+  const dari = d.rentang === 'semua' ? `Dari ${d.stat.n} bulan tercatat` : `Dari ${d.stat.n} bulan`;
+  return `<div class="kpi-grid">
+    <div class="tile tile--hero kpi kpi--selisih"><span class="kpi-label">${NAMA_JENIS[jenis]} ${judulBulan}</span><span class="kpi-value" data-rp="${b[jenis]}"></span>
+      <span class="kpi-note">${catatan}</span>
+      <svg class="garis-mini" viewBox="0 0 270 44" role="img" aria-label="${NAMA_JENIS[jenis]} 6 bulan terakhir, bulan ini ${formatRingkas(b[jenis])}"><path pathLength="1" d="${g.d}"/><circle cx="${g.x}" cy="${g.y}" r="4"/></svg></div>
+    <div class="tile kpi kpi--${jenis}"><span class="kpi-ikon" aria-hidden="true"><i class="bi bi-arrow-${jenis === 'masuk' ? 'down-left' : 'up-right'}"></i></span>
+      <span class="min-w-0"><span class="kpi-label d-block">${namaBulan(lalu)}</span><span class="kpi-value d-block" data-rp="${b[jenis + 'Lalu']}"></span><span class="kpi-note">${banding}</span></span></div>
+    <div class="tile kpi kpi--baris"><span class="kpi-label">Rata-rata per bulan</span><span class="kpi-value" data-rp="${s.rata}"></span><span class="kpi-note">${dari}</span></div>
+    <div class="tile kpi kpi--baris${s.puncak ? ' tile--interactive spotlight" role="button" tabindex="0" data-action="buka-bulan" data-bulan="' + s.puncak : ''}"><span class="kpi-label">Bulan tertinggi</span><span class="kpi-value" data-rp="${s.nilai}"></span><span class="kpi-note">${s.puncak ? namaBulan(s.puncak) : 'Belum ada catatan'}</span></div></div>`;
+}
+/** [REV 2026-12-28] Pemakaian anggaran tiap kategori pada satu bulan, yang paling boros lebih dulu. Batas kuningnya sama dengan di Pengaturan. */
+function dataAnggaran(ym) {
+  const c = (T.ringkasan[ym] || JKK.bulanKosong()).c;
+  return T.kategori.filter(k => k.jenis === 'keluar' && k.anggaran > 0 && (k.status === 'aktif' || c[k.idKategori]))
+    .map(k => { const pakai = c[k.idKategori] ? c[k.idKategori][0] : 0; return { k, anggaran: k.anggaran, pakai, status: JKK.status(k.anggaran, pakai, T.pengaturan.batasKuning) }; })
+    .sort((a, b) => b.pakai / b.anggaran - a.pakai / a.anggaran);
+}
+/** Kartu anggaran, dan banner yang menyebut kategori mana saja yang melewati batas. */
+function renderAnggaran(ym, jenis) {
+  const rows = jenis === 'masuk' ? [] : dataAnggaran(ym), lewat = rows.filter(r => r.status === 'merah'), el = $('berandaAnggaran');
+  $('kartuAnggaran').hidden = !rows.length;
+  if (!rows.length) return void (el.innerHTML = '');
+  if (lewat.length) {
+    const di = ym === hariIni().slice(0, 7) ? '' : ` pada ${namaBulan(ym)}`, nama = lewat.slice(0, 3).map(r => `<b>${escapeHtml(r.k.nama)}</b>`), sisa = lewat.length - nama.length;
+    if (sisa) nama.push(`${sisa} lainnya`);
+    $('berandaBanner').insertAdjacentHTML('beforeend', `<div class="banner merah" role="status" id="bannerAnggaran"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i><span class="grow">${lewat.length === 1 ? `${nama[0]} melewati anggaran sebesar ${formatRp(lewat[0].pakai - lewat[0].anggaran)}${di}.` : `${lewat.length} kategori melewati anggaran${di}: ${nama.length > 2 ? nama.slice(0, -1).join(', ') + ', dan ' + nama[nama.length - 1] : nama.join(' dan ')}.`}</span><button type="button" data-action="lihat-anggaran">Lihat anggaran</button></div>`);
+  }
+  $('anggaranSub').textContent = `${namaBulan(ym)}, terpakai ${formatRp(rows.reduce((s, r) => s + r.pakai, 0))} dari ${formatRp(rows.reduce((s, r) => s + r.anggaran, 0))}`;
+  el.innerHTML = `<div class="anggaran-list">${rows.map(r => {
+    const persen = Math.floor(r.pakai / r.anggaran * 100), sisa = r.anggaran - r.pakai;
+    const ket = r.status === 'merah' ? `Lebih ${formatRp(-sisa)}` : !sisa ? 'Anggaran habis' : `Sisa ${formatRp(sisa)}`;
+    return `<button type="button" class="kat-row anggaran ${r.status}" data-action="lihat-kategori" data-id="${escapeHtml(r.k.idKategori)}">${ikonKat(r.k, 'sm')}<span class="isi d-block"><span class="atas"><span class="nama">${escapeHtml(r.k.nama)}</span><span class="rp">${formatRp(r.pakai)}</span><small>${persen}%</small></span>
+      <span class="jalur d-block"><i style="width:${Math.min(100, persen)}%"></i></span><span class="bawah"><span class="status-teks ${r.status}">${r.status === 'aman' ? '' : `<i class="bi ${STATUS_INFO[r.status][0]}" aria-hidden="true"></i>`}${ket}</span><span>dari ${formatRp(r.anggaran)}</span></span></span></button>`;
+  }).join('')}</div>`;
+}
+/** Keadaan anggaran satu kategori sebelum dan sesudah mencatat. */
+function statusAnggaran(id, ym) { return dataAnggaran(ym).find(r => r.k.idKategori === id) || { status: 'netral' }; }
+
+function setBeranda(ubah) {
+  Object.assign(state.beranda, ubah);
+  try { localStorage.setItem('jkkBeranda', JSON.stringify({ jenis: state.beranda.jenis, rentang: state.beranda.rentang })); } catch (e) {}
+  gambarLayar();
+}
+/** Samakan kedua pilihan di layar dengan yang diingat. */
+function syncBeranda() {
+  [['berandaJenisSeg', 'jenis'], ['berandaRentangSeg', 'rentang']].forEach(([id, k]) => $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset[k] === state.beranda[k]))));
+}
 function renderBeranda() {
-  const b = JKK.beranda(T.ringkasan, state.bulan), terbaru = trxBulan(state.bulan);
+  const d = dataBeranda(), b = d.b, { jenis } = d, harian = d.rentang === '1';
+  if (!d.siap) trxBulan(state.bulan);
   const kini = b.bulan === hariIni().slice(0, 7), lalu = bulanSaja(geserBulan(b.bulan, -1)), selisih = b.masuk - b.keluar;
   const batas = T.pengaturan.batasKuning, st = hitungStatus(b.masuk, b.keluar, batas), [ikon, ket] = STATUS_INFO[st.status];
-  renderBanner('berandaBanner', b, st, kini);
+  renderBanner('berandaBanner', b, st, kini); renderAnggaran(b.bulan, jenis);
   const nilai = b.seri.map(s => s.masuk - s.keluar), g = garisMini(nilai, 270, 44);
-  const hari = Number(hariIni().slice(8));
+  const hari = Number(hariIni().slice(8)), catatanBulan = kini ? (hari === 1 ? `1 ${namaBulan(b.bulan)}` : `1 sampai ${hari} ${namaBulan(b.bulan)}`) : 'Sebulan penuh';
   $('berandaKpi').removeAttribute('aria-busy');
-  $('berandaKpi').innerHTML = `<div class="kpi-grid">
+  $('berandaKpi').innerHTML = jenis ? kartuJenis(d, kini ? 'bulan ini' : namaBulan(b.bulan), catatanBulan) : `<div class="kpi-grid">
     <div class="tile tile--hero kpi kpi--selisih"><span class="kpi-label">Selisih ${kini ? 'bulan ini' : namaBulan(b.bulan)}</span><span class="kpi-value" data-rp="${selisih}"></span>
-      <span class="kpi-note">${kini ? (hari === 1 ? `1 ${namaBulan(b.bulan)}` : `1 sampai ${hari} ${namaBulan(b.bulan)}`) : 'Sebulan penuh'}</span>
+      <span class="kpi-note">${catatanBulan}</span>
       <svg class="garis-mini" viewBox="0 0 270 44" role="img" aria-label="Selisih 6 bulan terakhir, bulan ini ${formatRingkas(selisih)}"><path pathLength="1" d="${g.d}"/><circle cx="${g.x}" cy="${g.y}" r="4"/></svg></div>
     <div class="tile kpi kpi--masuk tile--interactive spotlight" role="button" tabindex="0" data-action="lihat-jenis" data-jenis="masuk"><span class="kpi-ikon" aria-hidden="true"><i class="bi bi-arrow-down-left"></i></span>
       <span class="min-w-0"><span class="kpi-label d-block">Pemasukan</span><span class="kpi-value d-block" data-rp="${b.masuk}"></span><span class="kpi-note">${teksPerubahan(b.masuk, b.masukLalu, lalu)}</span></span></div>
@@ -736,10 +874,15 @@ function renderBeranda() {
       <span class="min-w-0"><span class="kpi-label d-block">Pengeluaran</span><span class="kpi-value d-block" data-rp="${b.keluar}"></span><span class="kpi-note">${teksPerubahan(b.keluar, b.keluarLalu, lalu)}</span></span></div>
     <div class="tile kpi kpi--rasio"><span class="kpi-label">Rasio pengeluaran</span><span class="kpi-value">${st.teks}</span>${meter(st, batas)}
       <span class="status-teks ${st.status}"><i class="bi ${ikon}" aria-hidden="true"></i>${ket}</span></div></div>`;
-  $('berandaKpi').querySelectorAll('[data-rp]').forEach((el, i) => countUp(el, Number(el.dataset.rp), { format: formatRp, kunci: 'beranda' + i }));
-  renderGrafik('berandaGrafik', b.seri, b.bulan);
-  renderKategoriBatang('berandaKategori', b.kategori, 'keluar', { maks: 5, klik: true });
-  if (terbaru) renderTransaksi('berandaTransaksi', terbaru.slice(0, 5), { aksi: false }); else showLoading('berandaTransaksi', 'list', 5);
+  $('berandaKpi').querySelectorAll('[data-rp]').forEach((el, i) => countUp(el, Number(el.dataset.rp), { format: formatRp, kunci: 'beranda' + jenis + i }));
+  $('judulGrafik').textContent = (jenis ? NAMA_JENIS[jenis] : 'Pemasukan dan pengeluaran') + (harian ? ' per tanggal' : '');
+  $('judulKategori').textContent = jenis === 'masuk' ? 'Sumber pemasukan' : 'Pengeluaran terbesar';
+  $('judulTransaksi').textContent = jenis ? NAMA_JENIS[jenis] + ' terbaru' : 'Transaksi terbaru';
+  const semua = $('semuaTransaksi'); if (jenis) { semua.removeAttribute('data-section-link'); semua.dataset.action = 'lihat-jenis'; semua.dataset.jenis = jenis; } else { delete semua.dataset.action; semua.dataset.sectionLink = 'riwayat'; }
+  if (harian && !d.siap) { showLoading('berandaGrafik', 'chart'); delete grafikGerak.berandaGrafik; }
+  else renderGrafik('berandaGrafik', d.seri, harian ? null : b.bulan, { jenis, harian, ketuk: !harian, gulir: !harian && d.seri.length > 12, tahun: !harian && d.seri[0].kunci.slice(0, 4) !== d.seri[d.seri.length - 1].kunci.slice(0, 4), bulan: b.bulan, judul: namaBulan(b.bulan), jumlah: { masuk: b.masuk, keluar: b.keluar }, catatan: catatanGrafik(d) });
+  renderKategoriBatang('berandaKategori', b.kategori, jenis || 'keluar', { maks: 5, klik: true });
+  if (d.terbaru) renderTransaksi('berandaTransaksi', d.terbaru, { aksi: false, kosong: jenis && { illus: 'list', title: `Belum ada ${NAMA_JENIS[jenis].toLowerCase()} ${kini ? 'bulan ini' : 'pada ' + namaBulan(b.bulan)}`, text: 'Catat yang pertama agar rekapnya mulai terisi.', actionLabel: `Catat ${NAMA_JENIS[jenis].toLowerCase()}`, onAction: () => openCatat({ jenis }) } }); else showLoading('berandaTransaksi', 'list', 5);
 }
 function renderBanner(id, b, st, kini) {
   const di = kini ? '' : ` pada ${namaBulan(b.bulan)}`;
@@ -904,12 +1047,16 @@ function simpanCatat(e) {
   const salah = Object.keys(cek).find(k => !cek[k]);
   if (salah) return (salah === 'kategori' ? $('katGrid').querySelector('input') : $(salah)).focus();
   const d = h.data, ym = d.tanggal.slice(0, 7), nama = kat(d.idKategori).nama, merah = () => { const b = T.ringkasan[ym] || JKK.bulanKosong(); return JKK.status(b.m, b.k, T.pengaturan.batasKuning) === 'merah'; };
-  const tadi = merah(), lama = c.baru ? null : cariTrx(c.id);
+  const tadi = merah(), agrTadi = statusAnggaran(d.idKategori, ym).status, lama = c.baru ? null : cariTrx(c.id);
   if (!c.baru && !lama) return infoCatat('Transaksi ini sudah dihapus dari perangkat lain.');
   $('catatInfo').hidden = true;
   if (c.baru && !D.trx[ym] && !D.ringkasan[ym]) D.trx[ym] = [];
   Antre.simpanTrx(Object.assign({ id: c.id }, d), lama);
-  showToast(c.baru ? 'Transaksi dicatat' : 'Perubahan dicatat', `${nama}, ${formatRp(d.nominal)}`, 'success');
+  const agr = statusAnggaran(d.idKategori, ym), lewat = agr.status === 'merah' && agrTadi !== 'merah', dekat = agr.status === 'kuning' && agrTadi === 'aman', dicatat = c.baru ? 'Transaksi dicatat' : 'Perubahan dicatat';
+  if (lewat || dekat) document.querySelectorAll('.toast-card.success').forEach(x => x.remove());
+  if (lewat) showToast(`${nama} melewati anggaran`, `${dicatat}. Lebih ${formatRp(agr.pakai - agr.anggaran)} dari ${formatRp(agr.anggaran)} untuk ${namaBulan(ym)}.`, 'warning', 6500);
+  else if (dekat) showToast(`${nama} mendekati anggaran`, `${dicatat}. Sisa ${formatRp(agr.anggaran - agr.pakai)} untuk ${namaBulan(ym)}.`, 'warning', 5000);
+  else showToast(dicatat, `${nama}, ${formatRp(d.nominal)}`, 'success');
   if (!tadi && merah()) showToast(`Pengeluaran ${ym === hariIni().slice(0, 7) ? 'bulan ini' : namaBulan(ym)} melebihi pemasukan`, 'Lihat rinciannya di Beranda.', 'warning', 6500);
   if (c.baru) {
     state.catat = { id: idBaru('trx'), baru: true, jenis: c.jenis };
@@ -989,13 +1136,16 @@ function renderKategori() {
   [['keluar', 'katKeluar', 'jumlahKeluar'], ['masuk', 'katMasuk', 'jumlahMasuk']].forEach(([jenis, id, lencana]) => {
     const semua = T.kategori.filter(k => k.jenis === jenis), aktif = semua.filter(k => k.status === 'aktif'), mati = semua.filter(k => k.status !== 'aktif');
     $(lencana).textContent = `${aktif.length} aktif`;
+    const agr = k => k.anggaran > 0 ? `<span>Anggaran ${formatRp(k.anggaran)}</span>` : '';
     const pakai = k => k.jumlahPakai ? `Dipakai ${formatAngka(k.jumlahPakai)} kali` : 'Belum pernah dipakai';
     const tombol = (aksi, ikon, label, k) => `<button type="button" class="icon-btn" data-action="${aksi}" data-id="${escapeHtml(k.idKategori)}" aria-label="${escapeHtml(label + ' ' + k.nama)}"><i class="bi bi-${ikon}"></i></button>`;
     $(id).removeAttribute('aria-busy');
-    $(id).innerHTML = `<div class="list">${aktif.map(k => `<div class="list-row">${ikonKat(k)}<div class="grow"><div class="title">${escapeHtml(k.nama)}</div><div class="sub"><span>${pakai(k)}</span></div></div><span class="aksi">${tombol('ubah-kategori', 'pencil', 'Ubah', k)}${tombol('hapus-kategori', 'trash', 'Hapus', k)}</span></div>`).join('')}</div>
+    $(id).innerHTML = `<div class="list">${aktif.map(k => `<div class="list-row">${ikonKat(k)}<div class="grow"><div class="title">${escapeHtml(k.nama)}</div><div class="sub">${agr(k)}<span${k.anggaran > 0 ? ' class="hanya-lebar"' : ''}>${pakai(k)}</span></div></div><span class="aksi">${tombol('ubah-kategori', 'pencil', 'Ubah', k)}${tombol('hapus-kategori', 'trash', 'Hapus', k)}</span></div>`).join('')}</div>
       ${mati.length ? `<div class="sub-kepala">Disembunyikan (${mati.length})</div><div class="list">${mati.map(k => `<div class="list-row nonaktif">${ikonKat(k)}<div class="grow"><div class="title">${escapeHtml(k.nama)}</div><div class="sub"><span>${pakai(k)}</span></div></div><button type="button" class="link-btn border-0 bg-transparent m-0" data-action="aktifkan-kategori" data-id="${escapeHtml(k.idKategori)}" aria-label="${escapeHtml('Aktifkan lagi ' + k.nama)}">Aktifkan</button></div>`).join('')}</div>` : ''}`;
   });
 }
+/** Backend versi 1.0.0 belum mengenal anggaran. Isiannya dikunci supaya angka tidak hilang diam-diam. */
+const bisaAnggaran = () => D.kategori.some(k => k.anggaran !== undefined);
 function openKategoriForm(id) {
   const lama = id && kat(id), k = lama || { nama: '', jenis: document.querySelector('#katSeg [aria-pressed="true"]').dataset.jenis, ikon: 'basket', warna: '#2F6FD0' };
   if (innerWidth >= 1024 && !lama) k.jenis = 'keluar';
@@ -1004,13 +1154,14 @@ function openKategoriForm(id) {
     bodyHtml: `<div class="pratinjau-kat"><span id="katContohIkon">${ikonKat(k)}</span><span id="katContohNama" class="text-truncate">${escapeHtml(k.nama) || 'Nama kategori'}</span></div>
       <div class="isian"><label class="form-label" for="katNama">Nama</label><input class="form-control" id="katNama" name="nama" maxlength="30" value="${escapeHtml(k.nama)}" autocomplete="off" placeholder="Misalnya: Tabungan"><div class="field-error" id="katNama-err" role="alert"></div></div>
       ${lama ? `<p class="form-text">Jenis: ${k.jenis === 'masuk' ? 'Pemasukan' : 'Pengeluaran'}. Jenis tidak bisa diubah agar rekap lama tetap benar.</p>` : `<div class="isian"><span class="form-label d-block" id="katJenisLbl">Jenis</span><div class="segmented full" id="katJenisSeg" role="group" aria-labelledby="katJenisLbl"><span class="seg-indicator" aria-hidden="true"></span><button type="button" aria-pressed="${k.jenis === 'keluar'}" data-jenis="keluar">Pengeluaran</button><button type="button" aria-pressed="${k.jenis === 'masuk'}" data-jenis="masuk">Pemasukan</button></div></div>`}
+      <div class="isian" id="katAnggaranIsi" ${k.jenis === 'keluar' ? '' : 'hidden'}><label class="form-label" for="katAnggaran">Anggaran per bulan <span class="muted">(boleh kosong)</span></label><div class="input-group"><span class="input-group-text">Rp</span><input class="form-control" id="katAnggaran" inputmode="numeric" autocomplete="off" placeholder="Misalnya: 2.000.000" value="${k.anggaran > 0 ? formatAngka(k.anggaran) : ''}" aria-describedby="katAnggaranBantu" ${bisaAnggaran() ? '' : 'disabled'}></div><div class="form-text" id="katAnggaranBantu">${bisaAnggaran() ? 'Anda diberi tahu saat pengeluaran kategori ini melewati batas.' : 'Perbarui dulu backend di Apps Script agar anggaran bisa disimpan.'}</div></div>
       <fieldset class="isian"><legend class="form-label">Warna</legend><div class="warna-grid">${WARNA_KATEGORI.map(([n, h]) => `<label class="petak" title="${n}"><input type="radio" class="visually-hidden" name="warna" value="${h}" aria-label="${n}" ${h === k.warna ? 'checked' : ''}><span><span class="titik" style="--k:${h}"></span></span></label>`).join('')}</div></fieldset>
       <fieldset><legend class="form-label">Ikon</legend><div class="ikon-grid">${IKON_KATEGORI.map(([i, n]) => `<label class="petak" title="${n}"><input type="radio" class="visually-hidden" name="ikon" value="${i}" aria-label="${n}" ${i === k.ikon ? 'checked' : ''}><span><i class="bi bi-${i}" aria-hidden="true"></i></span></label>`).join('')}</div></fieldset>`,
     onSubmit: async (form, btn, m) => {
       const nama = form.nama.value.trim().replace(/\s+/g, ' '), seg = $('katJenisSeg'), jenis = lama ? k.jenis : seg.querySelector('[aria-pressed="true"]').dataset.jenis;
       const kembar = T.kategori.find(x => x.jenis === jenis && x.idKategori !== id && x.nama.toLowerCase() === nama.toLowerCase());
       if (!galat('katNama', !nama ? 'Isi nama kategori.' : kembar ? (kembar.status === 'aktif' ? 'Nama ini sudah dipakai.' : 'Nama ini ada di daftar yang disembunyikan. Aktifkan lagi dari sana.') : '')) return form.nama.focus();
-      Antre.simpanKat({ idKategori: id || idBaru('kat'), baru: !lama, nama, jenis, ikon: form.ikon.value, warna: form.warna.value });
+      Antre.simpanKat(Object.assign({ idKategori: id || idBaru('kat'), baru: !lama, nama, jenis, ikon: form.ikon.value, warna: form.warna.value }, jenis === 'keluar' && bisaAnggaran() ? { anggaran: Number($('katAnggaran').value.replace(/\D/g, '')) } : {}));
       m.hide(); tampilkanJenis(jenis); showToast(lama ? 'Kategori diperbarui' : 'Kategori ditambahkan', nama, 'success');
     }
   });
@@ -1077,6 +1228,32 @@ function initPin() {
 }
 
 // ════════════════════════════════════════════════════════
+// BAGIAN 15B: PASANG APLIKASI (PWA) [REV 2026-12-28]
+// ════════════════════════════════════════════════════════
+let ajakanPasang = null;                                                      // diberikan Chrome dan Edge bila aplikasi siap dipasang
+const sudahTerpasang = () => ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].some(m => matchMedia(`(display-mode: ${m})`).matches) || navigator.standalone === true;
+const diApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ingat = { baca: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, tulis: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+function syncPasang() {
+  const sembunyi = sudahTerpasang() || (!ajakanPasang && ingat.baca('jkkTerpasang') === '1');
+  document.querySelectorAll('.js-pasang').forEach(el => { el.hidden = sembunyi; });
+  $('pasangKartu').hidden = sembunyi || ingat.baca('jkkPasangTutup') === '1' || !(ajakanPasang || diApple());
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ajakanPasang = e; ingat.tulis('jkkTerpasang', null); syncPasang(); });
+addEventListener('appinstalled', () => { ajakanPasang = null; ingat.tulis('jkkTerpasang', '1'); syncPasang(); showToast('JKK terpasang', 'Buka dari ikonnya di layar utama.', 'success', 5000); });
+function tutupPasang() { ingat.tulis('jkkPasangTutup', '1'); syncPasang(); showToast('Ajakan ditutup', 'Tombolnya tetap ada di Pengaturan.', 'info'); }
+async function pasang() {
+  if (window.JKK_PAKSA_CONTOH) return showToast('Hanya di alamat situs', 'Pratinjau ini tidak bisa dipasang. Buka JKK dari alamat situs Anda.', 'info', 5000);
+  if (ajakanPasang) { const a = ajakanPasang; ajakanPasang = null; try { a.prompt(); await a.userChoice; } catch (e) {} return syncPasang(); }
+  const ua = navigator.userAgent, ikon = n => `<i class="bi bi-${n}" aria-hidden="true"></i>`;
+  const langkah = diApple() ? ['Buka alamat ini di <b>Safari</b>.', `Ketuk tombol <b>Bagikan</b> ${ikon('box-arrow-up')}. Bila tidak terlihat, ketuk tiga titik ${ikon('three-dots')} lebih dulu.`, 'Pilih <b>Tambah ke Layar Utama</b> (Add to Home Screen), lalu ketuk <b>Tambah</b>.', 'Buka JKK dari ikonnya, lalu masuk sekali lagi dengan PIN Anda.']
+    : /Android/.test(ua) ? ['Buka alamat ini di <b>Chrome</b>.', `Ketuk menu tiga titik ${ikon('three-dots-vertical')} di kanan atas.`, 'Pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.']
+    : /Macintosh/.test(ua) && !/Chrome|Firefox/.test(ua) ? ['Di bilah menu Safari, buka <b>File</b>.', 'Pilih <b>Tambah ke Dock</b> (Add to Dock).']
+    : ['Buka alamat ini di <b>Chrome</b> atau <b>Edge</b>.', 'Klik ikon pasang di ujung kanan kolom alamat.', `Bila ikonnya tidak ada, buka menu tiga titik ${ikon('three-dots-vertical')} lalu cari pilihan <b>Instal</b> JKK.`];
+  openFormModal({ title: 'Pasang JKK', hideFooter: true, bodyHtml: `<ol class="langkah">${langkah.map(l => `<li><span>${l}</span></li>`).join('')}</ol>` });
+}
+
+// ════════════════════════════════════════════════════════
 // BAGIAN 16: PERISTIWA GLOBAL
 // ════════════════════════════════════════════════════════
 const ACTIONS = {
@@ -1086,7 +1263,9 @@ const ACTIONS = {
   'lihat-pin': el => { const i = $(el.dataset.target), buka = i.type === 'password'; i.type = buka ? 'text' : 'password'; el.setAttribute('aria-pressed', String(buka)); el.querySelector('i').className = 'bi ' + (buka ? 'bi-eye-slash' : 'bi-eye'); i.focus(); },
   'geser-bulan': el => gantiBulan(geserBulan(state.bulan, Number(el.dataset.n))),
   'pilih-bulan': pilihBulan,
-  'tabel-grafik': el => { const id = el.dataset.target, g = grafikData[id]; if (!g) return; state.tabel[id] = !state.tabel[id]; delete grafikGerak[id]; renderGrafik(id, g.seri, g.pilih); },
+  'tabel-grafik': el => { const id = el.dataset.target, g = grafikData[id]; if (!g) return; state.tabel[id] = !state.tabel[id]; delete grafikGerak[id]; renderGrafik(id, g.seri, g.pilih, g.opsi); },
+  'lihat-anggaran': () => $('kartuAnggaran').scrollIntoView({ behavior: prefersReduced() ? 'auto' : 'smooth', block: 'center' }),
+  'buka-bulan': el => { haptic(6); gantiBulan(el.dataset.bulan); }, 'pasang': pasang, 'tutup-pasang': tutupPasang,
   'saring': bukaSaring, 'reset-saring': resetSaring,
   'lebih-banyak': () => { state.tampil += 50; gambarLayar(); },
   'lihat-jenis': el => { setSaring({ jenis: el.dataset.jenis, idKategori: '', dicatatOleh: '', cari: '' }); navigateTo('riwayat'); },
@@ -1112,9 +1291,12 @@ document.addEventListener('click', e => {
   const box = seg.closest('.segmented');
   if (box.id === 'jenisSeg') { haptic(6); return setJenis(seg.dataset.jenis); }
   selectSegment(box, seg);
+  if (box.id === 'berandaJenisSeg') setBeranda({ jenis: seg.dataset.jenis });
+  if (box.id === 'berandaRentangSeg') setBeranda({ rentang: seg.dataset.rentang });
   if (box.id === 'periodeSeg') { state.periode = seg.dataset.periode; gambarLayar(); }
   if (box.id === 'rekapKatSeg') { state.rekapJenis = seg.dataset.jenis; gambarLayar(); }
   if (box.id === 'katSeg') tampilkanJenis(seg.dataset.jenis);
+  if (box.id === 'katJenisSeg') $('katAnggaranIsi').hidden = seg.dataset.jenis !== 'keluar';
 });
 document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('div[role="button"]')) { e.preventDefault(); e.target.click(); }
@@ -1131,6 +1313,7 @@ const cariTunda = debounce(() => { if (!sesi) return; state.saring.cari = $('car
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'nominal') { formatNominal(t); galatCatat('nominal', ''); }
+  if (t.id === 'katAnggaran') formatNominal(t);
   if (t.id === 'catatan') hitungCatatan();
   if (t.id === 'cariCatatan') cariTunda();
   if (t.id === 'aturBatas') syncBatas();

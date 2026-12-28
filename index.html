@@ -16,19 +16,19 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="ikon/ikon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="ikon/ikon-180.png">
-  <script src="js/tema.js?v=1.0.0"></script>
+  <script src="js/tema.js?v=1.1.0"></script>
   <link rel="preconnect" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com">
   <link rel="preload" href="vendor/inter-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="vendor/ikon.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="vendor/bootstrap.min.css?v=1.0.0">
-  <link rel="stylesheet" href="vendor/ikon.css?v=1.0.0">
-  <link rel="stylesheet" href="css/style.css?v=1.0.0">
+  <link rel="preload" href="vendor/ikon.woff2?v=1.1.0" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="vendor/bootstrap.min.css?v=1.1.0">
+  <link rel="stylesheet" href="vendor/ikon.css?v=1.1.0">
+  <link rel="stylesheet" href="css/style.css?v=1.1.0">
   <script defer src="js/config.js"></script>
-  <script defer src="vendor/bootstrap.min.js?v=1.0.0"></script>
-  <script defer src="js/logika.js?v=1.0.0"></script>
-  <script defer src="js/data.js?v=1.0.0"></script>
-  <script defer src="js/app.js?v=1.0.0"></script>
+  <script defer src="vendor/bootstrap.min.js?v=1.1.0"></script>
+  <script defer src="js/logika.js?v=1.1.0"></script>
+  <script defer src="js/data.js?v=1.1.0"></script>
+  <script defer src="js/app.js?v=1.1.0"></script>
 </head>
 <body>
   <a class="skip-link" href="#mainContent">Lewati ke konten</a>
@@ -116,6 +116,7 @@
       <li><button type="button" class="sidebar-cta ripple-host" data-action="catat" aria-label="Catat transaksi"><i class="bi bi-plus-lg"></i><span class="hide-mini">Catat transaksi</span></button></li>
     </ul>
     <div class="sidebar-foot">
+      <button type="button" class="pasang-sisi js-pasang ripple-host" data-action="pasang" hidden><i class="bi bi-download" aria-hidden="true"></i><span class="hide-mini">Pasang aplikasi</span></button>
       <button type="button" class="sinkron" data-action="sinkron" hidden></button>
       <div class="user-chip">
         <span class="avatar" id="userAvatar" aria-hidden="true">A</span>
@@ -146,19 +147,44 @@
         <div><h1 class="page-title" id="h-beranda"><span id="greetText">Selamat datang</span>, <span id="greetName">Ayah</span>.</h1><p class="page-sub hanya-lebar">Ringkasan keuangan keluarga</p></div>
         <div class="month-nav" data-month-nav role="group" aria-label="Pilih bulan"></div>
       </div>
+      <div class="pasang-kartu" id="pasangKartu" hidden>
+        <span class="row-icon" aria-hidden="true"><i class="bi bi-phone"></i></span>
+        <div class="grow"><b>Pasang JKK di perangkat ini</b><span>Buka dari layar utama, tanpa mengetik alamat.</span></div>
+        <button type="button" class="btn btn-primary ripple-host" data-action="pasang">Pasang</button>
+        <button type="button" class="icon-btn" data-action="tutup-pasang" aria-label="Tutup ajakan memasang"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="beranda-jenis" data-reveal>
+        <div class="segmented" id="berandaJenisSeg" role="group" aria-label="Yang ditampilkan di Beranda">
+          <span class="seg-indicator" aria-hidden="true"></span>
+          <button type="button" aria-pressed="true" data-jenis="">Gabungan</button>
+          <button type="button" aria-pressed="false" data-jenis="masuk">Pemasukan</button>
+          <button type="button" aria-pressed="false" data-jenis="keluar">Pengeluaran</button>
+        </div>
+      </div>
       <div id="berandaBanner"></div>
       <div id="berandaKpi" data-reveal></div>
       <div class="bento">
         <div class="tile lg-7" data-reveal>
-          <div class="tile-head"><h2 class="section-title">Pemasukan dan pengeluaran</h2><button type="button" class="link-btn border-0 bg-transparent" data-action="tabel-grafik" data-target="berandaGrafik" aria-pressed="false">Lihat tabel</button></div>
+          <div class="tile-head"><h2 class="section-title" id="judulGrafik">Pemasukan dan pengeluaran</h2><button type="button" class="link-btn border-0 bg-transparent" data-action="tabel-grafik" data-target="berandaGrafik" aria-pressed="false">Lihat tabel</button></div>
+          <div class="segmented full rentang" id="berandaRentangSeg" role="group" aria-label="Rentang grafik">
+            <span class="seg-indicator" aria-hidden="true"></span>
+            <button type="button" aria-pressed="false" data-rentang="1">Per bulan</button>
+            <button type="button" aria-pressed="true" data-rentang="6">6 bulan</button>
+            <button type="button" aria-pressed="false" data-rentang="12">1 tahun</button>
+            <button type="button" aria-pressed="false" data-rentang="semua">Semua</button>
+          </div>
           <div id="berandaGrafik" class="flex-grow-1"></div>
         </div>
         <div class="tile lg-5" data-reveal>
-          <div class="tile-head"><h2 class="section-title">Pengeluaran terbesar</h2><a href="#" class="link-btn" data-section-link="rekap">Lihat semua<i class="bi bi-chevron-right"></i></a></div>
+          <div class="tile-head"><h2 class="section-title" id="judulKategori">Pengeluaran terbesar</h2><a href="#" class="link-btn" data-section-link="rekap">Lihat semua<i class="bi bi-chevron-right"></i></a></div>
           <div id="berandaKategori" class="d-flex flex-column flex-grow-1"></div>
         </div>
+        <div class="tile" id="kartuAnggaran" data-reveal hidden>
+          <div class="tile-head"><div><h2 class="section-title">Anggaran kategori</h2><p class="section-sub" id="anggaranSub"></p></div><a href="#" class="link-btn" data-section-link="kategori">Atur<i class="bi bi-chevron-right"></i></a></div>
+          <div id="berandaAnggaran"></div>
+        </div>
         <div class="tile tile--flush" data-reveal>
-          <div class="tile-head mb-2"><h2 class="section-title">Transaksi terbaru</h2><a href="#" class="link-btn" data-section-link="riwayat">Lihat semua<i class="bi bi-chevron-right"></i></a></div>
+          <div class="tile-head mb-2"><h2 class="section-title" id="judulTransaksi">Transaksi terbaru</h2><a href="#" class="link-btn" id="semuaTransaksi" data-section-link="riwayat">Lihat semua<i class="bi bi-chevron-right"></i></a></div>
           <div id="berandaTransaksi"></div>
         </div>
       </div>
@@ -268,6 +294,7 @@
         <div class="tile tile--flush" data-reveal>
           <div class="tile-head mb-2"><div><h2 class="section-title">Tampilan</h2><p class="section-sub">Hanya untuk perangkat ini</p></div></div>
           <div class="list">
+            <button type="button" class="list-row is-clickable js-pasang" data-action="pasang" hidden><span class="row-icon"><i class="bi bi-download"></i></span><span class="grow"><span class="title d-block">Pasang aplikasi</span><span class="sub">Tambahkan ikon JKK ke perangkat ini</span></span><i class="bi bi-chevron-right chev"></i></button>
             <label class="list-row is-clickable" for="setDark"><span class="row-icon"><i class="bi bi-moon-stars"></i></span><span class="grow"><span class="title d-block">Mode gelap</span><span class="sub">Lebih nyaman di ruangan redup</span></span><span class="form-check form-switch m-0"><input class="form-check-input js-theme-switch" type="checkbox" role="switch" id="setDark"></span></label>
             <label class="list-row is-clickable" for="setText"><span class="row-icon"><i class="bi bi-type"></i></span><span class="grow"><span class="title d-block">Huruf besar</span><span class="sub">Semua teks 12,5% lebih besar</span></span><span class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" role="switch" id="setText"></span></label>
           </div>

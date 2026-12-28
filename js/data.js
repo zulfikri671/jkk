@@ -78,7 +78,7 @@ function susunTampak() {
       if (l) { const i = l.findIndex(y => urutTrx(baris, y) < 0); l.splice(i < 0 ? l.length : i, 0, baris); }
       if (!ditolak) { JKK.tambah(bln(bulanTrx(d)), d, 1); pakai(d.idKategori, 1); }
     } else if (op.aksi === 'hapusTransaksi') { buang(op.lama); JKK.tambah(bln(bulanTrx(op.lama)), op.lama, -1); }
-    else if (op.aksi === 'simpanKategori') { const k = kt.find(x => x.idKategori === d.idKategori); if (k) Object.assign(k, { nama: d.nama, ikon: d.ikon, warna: d.warna, status: 'aktif' }); else kt.push({ idKategori: d.idKategori, nama: d.nama, jenis: d.jenis, ikon: d.ikon, warna: d.warna, status: 'aktif', jumlahPakai: 0 }); }
+    else if (op.aksi === 'simpanKategori') { const k = kt.find(x => x.idKategori === d.idKategori); if (k) Object.assign(k, { nama: d.nama, ikon: d.ikon, warna: d.warna, status: 'aktif' }, d.anggaran === undefined ? {} : { anggaran: d.anggaran }); else kt.push({ anggaran: d.anggaran || 0, idKategori: d.idKategori, nama: d.nama, jenis: d.jenis, ikon: d.ikon, warna: d.warna, status: 'aktif', jumlahPakai: 0 }); }
     else if (op.aksi === 'hapusKategori') { const i = kt.findIndex(x => x.idKategori === op.id); if (i >= 0) { if (kt[i].jumlahPakai > 0) kt[i].status = 'nonaktif'; else kt.splice(i, 1); } }
     else if (op.aksi === 'simpanPengaturan') {
       v.pengaturan = Object.assign({}, v.pengaturan, { batasKuning: d.batasKuning, emailPeringatan: d.emailPeringatan, namaKeluarga: d.namaKeluarga });

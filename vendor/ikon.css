@@ -1,6 +1,6 @@
-/* Bootstrap Icons 1.11.3 (MIT), hanya 74 ikon yang dipakai JKK agar ringan.
+/* Bootstrap Icons 1.11.3 (MIT), hanya 77 ikon yang dipakai JKK agar ringan.
    Butuh ikon lain? Ganti berkas ini dan ikon.woff2 dengan versi lengkap dari icons.getbootstrap.com. */
-@font-face{font-display:block;font-family:"bootstrap-icons";src:url("ikon.woff2") format("woff2")}
+@font-face{font-display:block;font-family:"bootstrap-icons";src:url("ikon.woff2?v=1.1.0") format("woff2")}
 .bi::before,[class^="bi-"]::before,[class*=" bi-"]::before{display:inline-block;font-family:"bootstrap-icons"!important;font-style:normal;font-weight:normal!important;font-variant:normal;text-transform:none;line-height:1;vertical-align:-.125em;-webkit-font-smoothing:antialiased}
 .bi-airplane::before{content:"\f7cd"}
 .bi-arrow-clockwise::before{content:"\f116"}
@@ -15,6 +15,7 @@
 .bi-bicycle::before{content:"\f18d"}
 .bi-book::before{content:"\f194"}
 .bi-box-arrow-right::before{content:"\f1c3"}
+.bi-box-arrow-up::before{content:"\f1c6"}
 .bi-briefcase::before{content:"\f1cc"}
 .bi-calendar3::before{content:"\f214"}
 .bi-car-front::before{content:"\f7e1"}
@@ -27,6 +28,7 @@
 .bi-controller::before{content:"\f2d4"}
 .bi-credit-card::before{content:"\f2dc"}
 .bi-cup-hot::before{content:"\f7eb"}
+.bi-download::before{content:"\f30a"}
 .bi-droplet::before{content:"\f30d"}
 .bi-exclamation-circle::before{content:"\f333"}
 .bi-exclamation-lg::before{content:"\f63c"}
@@ -70,6 +72,7 @@
 .bi-tags::before{content:"\f5b2"}
 .bi-tags-fill::before{content:"\f5b1"}
 .bi-three-dots::before{content:"\f5d4"}
+.bi-three-dots-vertical::before{content:"\f5d3"}
 .bi-tools::before{content:"\f5db"}
 .bi-trash::before{content:"\f5de"}
 .bi-type::before{content:"\f5f7"}
