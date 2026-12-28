@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>JKK · Jurnal Keuangan Keluarga</title>
+  <meta name="description" content="Pencatatan dan rekap keuangan keluarga.">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <!-- Hanya skrip dari situs ini yang boleh berjalan, dan data hanya boleh dikirim ke Google Apps Script -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#F4F6FA" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0B1626" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="JKK">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="ikon/ikon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="ikon/ikon-180.png">
+  <script src="js/tema.js?v=1.0.0"></script>
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com">
+  <link rel="preload" href="vendor/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/ikon.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="vendor/bootstrap.min.css?v=1.0.0">
+  <link rel="stylesheet" href="vendor/ikon.css?v=1.0.0">
+  <link rel="stylesheet" href="css/style.css?v=1.0.0">
+  <script defer src="js/config.js"></script>
+  <script defer src="vendor/bootstrap.min.js?v=1.0.0"></script>
+  <script defer src="js/logika.js?v=1.0.0"></script>
+  <script defer src="js/data.js?v=1.0.0"></script>
+  <script defer src="js/app.js?v=1.0.0"></script>
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Lewati ke konten</a>
+
+  <!-- Layar muat awal -->
+  <div id="loadingOverlay" class="loading-overlay" role="status" aria-label="Memuat aplikasi">
+    <div class="boot"><div class="boot-logo"><i class="bi bi-journal-text"></i></div><div class="boot-bar"></div></div>
+  </div>
+
+  <!-- ═══ LOGIN ═══ -->
+  <div id="loginScreen" class="login" hidden>
+    <div class="login-side">
+      <div class="login-brand">
+        <span class="app-logo" aria-hidden="true"><i class="bi bi-journal-text"></i></span>
+        <div><b>JKK</b><span>Jurnal Keuangan Keluarga</span></div>
+      </div>
+      <ul class="login-points">
+        <li><i class="bi bi-pencil-square" aria-hidden="true"></i>Ayah dan Ibu mencatat ke buku yang sama.</li>
+        <li><i class="bi bi-bar-chart" aria-hidden="true"></i>Rekap bulanan, 6 bulanan, dan tahunan terhitung sendiri.</li>
+        <li><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>Ada peringatan sebelum pengeluaran melebihi pemasukan.</li>
+      </ul>
+    </div>
+    <div class="login-main">
+      <!-- Langkah 1: masuk -->
+      <form class="tile login-card" id="loginForm" novalidate>
+        <h1>Masuk</h1>
+        <p class="muted small mb-3">Pilih nama, lalu masukkan PIN 6 angka.</p>
+        <div class="form-alert kuning" id="loginInfo" role="status" hidden></div>
+        <fieldset class="pilih-orang isian">
+          <legend class="visually-hidden">Siapa yang masuk</legend>
+          <label class="pilih"><input class="visually-hidden" type="radio" name="idPengguna" value="ayah"><span><span class="avatar" aria-hidden="true">A</span>Ayah</span></label>
+          <label class="pilih"><input class="visually-hidden" type="radio" name="idPengguna" value="ibu"><span><span class="avatar" aria-hidden="true">I</span>Ibu</span></label>
+        </fieldset>
+        <div class="isian">
+          <label class="form-label" for="loginPin">PIN</label>
+          <div class="pin-wrap">
+            <input class="form-control" type="password" id="loginPin" inputmode="numeric" maxlength="6" autocomplete="off" aria-describedby="loginPin-err">
+            <button class="icon-btn" type="button" data-action="lihat-pin" data-target="loginPin" aria-label="Tampilkan PIN" aria-pressed="false"><i class="bi bi-eye"></i></button>
+          </div>
+          <div class="field-error" id="loginPin-err" role="alert"></div>
+        </div>
+        <button class="btn btn-primary ripple-host" type="submit" id="loginBtn">Masuk</button>
+        <p class="form-text mt-3 mb-0" id="loginContoh" hidden>Mode contoh. Datanya karangan dan tidak disimpan. PIN: 123456.</p>
+        <div class="form-alert kuning mt-3 mb-0" id="loginSetelan" role="alert" hidden><span>Konfigurasi belum lengkap. Isi alamat server di <b>js/config.js</b> lebih dulu, atau <a href="?contoh">lihat mode contoh</a>.</span></div>
+      </form>
+      <!-- Langkah 2: PIN baru saat login pertama -->
+      <form class="tile login-card" id="pinAwalForm" novalidate hidden>
+        <h1>Buat PIN baru</h1>
+        <p class="muted small mb-3">PIN awal hanya berlaku sekali. Buat PIN 6 angka yang mudah Anda ingat, tetapi sulit ditebak orang lain.</p>
+        <div class="isian">
+          <label class="form-label" for="pinAwal1">PIN baru</label>
+          <div class="pin-wrap">
+            <input class="form-control" type="password" id="pinAwal1" inputmode="numeric" maxlength="6" autocomplete="new-password" aria-describedby="pinAwal1-err">
+            <button class="icon-btn" type="button" data-action="lihat-pin" data-target="pinAwal1" aria-label="Tampilkan PIN baru" aria-pressed="false"><i class="bi bi-eye"></i></button>
+          </div>
+          <div class="field-error" id="pinAwal1-err" role="alert"></div>
+        </div>
+        <div class="isian">
+          <label class="form-label" for="pinAwal2">Ulangi PIN baru</label>
+          <div class="pin-wrap">
+            <input class="form-control" type="password" id="pinAwal2" inputmode="numeric" maxlength="6" autocomplete="new-password" aria-describedby="pinAwal2-err">
+            <button class="icon-btn" type="button" data-action="lihat-pin" data-target="pinAwal2" aria-label="Tampilkan ulangan PIN" aria-pressed="false"><i class="bi bi-eye"></i></button>
+          </div>
+          <div class="field-error" id="pinAwal2-err" role="alert"></div>
+        </div>
+        <button class="btn btn-primary ripple-host" type="submit">Simpan PIN dan masuk</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="appShell" hidden>
+  <!-- Sidebar (desktop) -->
+  <nav id="sidebar" class="sidebar" aria-label="Menu utama">
+    <div class="brand">
+      <span class="app-logo" id="appLogo" aria-hidden="true"><i class="bi bi-journal-text"></i></span>
+      <div class="hide-mini"><h5 id="appTitle">JKK</h5><small id="appSubtitle">Jurnal Keuangan Keluarga</small></div>
+    </div>
+    <ul class="sidebar-nav" id="sidebarNav">
+      <li aria-hidden="true"><span class="nav-indicator"></span></li>
+      <li><a href="#" class="nav-link ripple-host active" data-section="beranda" data-tip="Beranda"><i class="bi bi-house-door" data-icon="bi-house-door"></i><span class="hide-mini">Beranda</span></a></li>
+      <li><a href="#" class="nav-link ripple-host" data-section="riwayat" data-tip="Riwayat"><i class="bi bi-list-ul" data-icon="bi-list-ul" data-icon-on="bi-list-ul"></i><span class="hide-mini">Riwayat</span></a></li>
+      <li><a href="#" class="nav-link ripple-host" data-section="rekap" data-tip="Rekap"><i class="bi bi-bar-chart" data-icon="bi-bar-chart"></i><span class="hide-mini">Rekap</span></a></li>
+      <li><a href="#" class="nav-link ripple-host" data-section="kategori" data-tip="Kategori"><i class="bi bi-tags" data-icon="bi-tags"></i><span class="hide-mini">Kategori</span></a></li>
+      <li><a href="#" class="nav-link ripple-host" data-section="pengaturan" data-tip="Pengaturan"><i class="bi bi-gear" data-icon="bi-gear"></i><span class="hide-mini">Pengaturan</span></a></li>
+      <li><button type="button" class="sidebar-cta ripple-host" data-action="catat" aria-label="Catat transaksi"><i class="bi bi-plus-lg"></i><span class="hide-mini">Catat transaksi</span></button></li>
+    </ul>
+    <div class="sidebar-foot">
+      <button type="button" class="sinkron" data-action="sinkron" hidden></button>
+      <div class="user-chip">
+        <span class="avatar" id="userAvatar" aria-hidden="true">A</span>
+        <div class="meta hide-mini"><b id="userName">Ayah</b><small id="userRole">Keluarga</small></div>
+      </div>
+      <div class="sidebar-tools">
+        <button class="icon-btn" type="button" data-action="keluar" aria-label="Keluar dari aplikasi"><i class="bi bi-box-arrow-right"></i></button>
+        <button class="icon-btn" type="button" data-action="toggle-sidebar" aria-pressed="true" aria-label="Kunci sidebar tetap terbuka"><i class="bi bi-pin-angle-fill"></i></button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Topbar kaca (HP dan tablet) -->
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <span class="app-logo" aria-hidden="true"><i class="bi bi-journal-text"></i></span>
+      <div class="brand-text"><span class="brand-name">JKK</span><span class="page-name" id="pageTitle">Beranda</span></div>
+    </div>
+    <button type="button" class="sinkron" data-action="sinkron" hidden></button>
+    <button class="avatar-btn" type="button" data-section-link="pengaturan" aria-label="Buka Pengaturan"><span class="avatar" id="topAvatar" aria-hidden="true">A</span></button>
+  </header>
+
+  <main id="mainContent" class="main-content" tabindex="-1">
+
+    <!-- ═══ BERANDA ═══ -->
+    <section id="section-beranda" class="content-section active" aria-labelledby="h-beranda">
+      <div class="page-head" data-reveal>
+        <div><h1 class="page-title" id="h-beranda"><span id="greetText">Selamat datang</span>, <span id="greetName">Ayah</span>.</h1><p class="page-sub hanya-lebar">Ringkasan keuangan keluarga</p></div>
+        <div class="month-nav" data-month-nav role="group" aria-label="Pilih bulan"></div>
+      </div>
+      <div id="berandaBanner"></div>
+      <div id="berandaKpi" data-reveal></div>
+      <div class="bento">
+        <div class="tile lg-7" data-reveal>
+          <div class="tile-head"><h2 class="section-title">Pemasukan dan pengeluaran</h2><button type="button" class="link-btn border-0 bg-transparent" data-action="tabel-grafik" data-target="berandaGrafik" aria-pressed="false">Lihat tabel</button></div>
+          <div id="berandaGrafik" class="flex-grow-1"></div>
+        </div>
+        <div class="tile lg-5" data-reveal>
+          <div class="tile-head"><h2 class="section-title">Pengeluaran terbesar</h2><a href="#" class="link-btn" data-section-link="rekap">Lihat semua<i class="bi bi-chevron-right"></i></a></div>
+          <div id="berandaKategori" class="d-flex flex-column flex-grow-1"></div>
+        </div>
+        <div class="tile tile--flush" data-reveal>
+          <div class="tile-head mb-2"><h2 class="section-title">Transaksi terbaru</h2><a href="#" class="link-btn" data-section-link="riwayat">Lihat semua<i class="bi bi-chevron-right"></i></a></div>
+          <div id="berandaTransaksi"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ RIWAYAT ═══ -->
+    <section id="section-riwayat" class="content-section" aria-labelledby="h-riwayat">
+      <div class="page-head" data-reveal>
+        <div><h1 class="page-title" id="h-riwayat">Riwayat</h1><p class="page-sub hanya-lebar">Semua transaksi pada bulan yang dipilih</p></div>
+        <div class="month-nav" data-month-nav role="group" aria-label="Pilih bulan"></div>
+      </div>
+      <div class="saring" data-reveal>
+        <div class="cari"><i class="bi bi-search" aria-hidden="true"></i><input type="search" class="form-control" id="cariCatatan" placeholder="Cari di catatan" aria-label="Cari di catatan" autocomplete="off"></div>
+        <button type="button" class="btn btn-secondary hanya-hp ripple-host" data-action="saring" id="saringBtn"><i class="bi bi-funnel"></i> Saring</button>
+        <select class="form-select hanya-lebar" data-saring="jenis" aria-label="Saring menurut jenis"></select>
+        <select class="form-select hanya-lebar" data-saring="idKategori" aria-label="Saring menurut kategori"></select>
+        <select class="form-select hanya-lebar" data-saring="dicatatOleh" aria-label="Saring menurut pencatat"></select>
+      </div>
+      <div class="tile tile--flush" data-reveal><div id="riwayatIsi"></div></div>
+    </section>
+
+    <!-- ═══ REKAP ═══ -->
+    <section id="section-rekap" class="content-section" aria-labelledby="h-rekap">
+      <div class="page-head" data-reveal>
+        <div><h1 class="page-title" id="h-rekap">Rekap</h1><p class="page-sub hanya-lebar" id="rekapSub"></p></div>
+        <div class="segmented" id="periodeSeg" role="group" aria-label="Jenis rekap">
+          <span class="seg-indicator" aria-hidden="true"></span>
+          <button type="button" aria-pressed="true" data-periode="bulanan">Bulanan</button>
+          <button type="button" aria-pressed="false" data-periode="6bulanan">6 bulanan</button>
+          <button type="button" aria-pressed="false" data-periode="tahunan">Tahunan</button>
+        </div>
+      </div>
+      <div class="d-flex flex-wrap justify-content-between gap-2 mb-3" data-reveal>
+        <div class="month-nav" data-month-nav="rekap" role="group" aria-label="Pilih periode rekap"></div>
+        <div class="page-actions unduh">
+          <button type="button" class="btn btn-secondary ripple-host" data-action="unduh-pdf"><i class="bi bi-filetype-pdf"></i> Unduh PDF</button>
+          <button type="button" class="btn btn-secondary ripple-host" data-action="unduh-excel"><i class="bi bi-file-earmark-excel"></i> Unduh Excel</button>
+        </div>
+      </div>
+      <div id="rekapHero" data-reveal></div>
+      <div class="bento">
+        <div class="tile lg-7" data-reveal>
+          <div class="tile-head"><h2 class="section-title">Pemasukan dan pengeluaran</h2><button type="button" class="link-btn border-0 bg-transparent" data-action="tabel-grafik" data-target="rekapGrafik" aria-pressed="false">Lihat tabel</button></div>
+          <div id="rekapGrafik" class="flex-grow-1"></div>
+        </div>
+        <div class="tile lg-5" data-reveal>
+          <div class="tile-head"><h2 class="section-title">Per kategori</h2>
+            <div class="segmented" id="rekapKatSeg" role="group" aria-label="Jenis kategori">
+              <span class="seg-indicator" aria-hidden="true"></span>
+              <button type="button" aria-pressed="true" data-jenis="keluar">Keluar</button>
+              <button type="button" aria-pressed="false" data-jenis="masuk">Masuk</button>
+            </div>
+          </div>
+          <div id="rekapKategori" class="d-flex flex-column flex-grow-1"></div>
+        </div>
+        <div class="tile tile--flush" data-reveal>
+          <div class="tile-head"><div><h2 class="section-title">Perbandingan antarbulan</h2><p class="section-sub" id="bandingSub"></p></div></div>
+          <div id="rekapBanding"></div>
+        </div>
+        <div class="tile tile--flush" data-reveal>
+          <div class="tile-head"><div><h2 class="section-title">Rincian per kategori</h2><p class="section-sub">Persentase dihitung terhadap total jenisnya</p></div></div>
+          <div id="rekapRincian"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ KATEGORI ═══ -->
+    <section id="section-kategori" class="content-section" aria-labelledby="h-kategori">
+      <div class="page-head" data-reveal>
+        <div><h1 class="page-title" id="h-kategori">Kategori</h1><p class="page-sub">Kelompok untuk setiap pemasukan dan pengeluaran</p></div>
+        <div class="page-actions"><button type="button" class="btn btn-primary ripple-host" data-action="tambah-kategori"><i class="bi bi-plus-lg"></i> Tambah kategori</button></div>
+      </div>
+      <div id="katSegWrap" data-reveal>
+        <div class="segmented full" id="katSeg" role="group" aria-label="Jenis kategori">
+          <span class="seg-indicator" aria-hidden="true"></span>
+          <button type="button" aria-pressed="true" data-jenis="keluar">Pengeluaran</button>
+          <button type="button" aria-pressed="false" data-jenis="masuk">Pemasukan</button>
+        </div>
+      </div>
+      <div class="kat-kolom">
+        <div class="tile tile--flush tampil" data-jenis="keluar" data-reveal><div class="tile-head mb-2"><h2 class="section-title">Pengeluaran</h2><span class="badge-soft accent" id="jumlahKeluar"></span></div><div id="katKeluar"></div></div>
+        <div class="tile tile--flush" data-jenis="masuk" data-reveal><div class="tile-head mb-2"><h2 class="section-title">Pemasukan</h2><span class="badge-soft success" id="jumlahMasuk"></span></div><div id="katMasuk"></div></div>
+      </div>
+    </section>
+
+    <!-- ═══ PENGATURAN ═══ -->
+    <section id="section-pengaturan" class="content-section" aria-labelledby="h-atur">
+      <div class="page-head" data-reveal><div><h1 class="page-title" id="h-atur">Pengaturan</h1><p class="page-sub">Profil, peringatan, dan tampilan</p></div></div>
+      <form id="aturForm" class="atur" novalidate>
+        <div class="tile" data-reveal>
+          <div class="tile-head"><h2 class="section-title">Profil</h2></div>
+          <div class="isian"><label class="form-label" for="aturNama">Nama tampilan</label><input class="form-control" id="aturNama" maxlength="30" autocomplete="off"><div class="field-error" id="aturNama-err" role="alert"></div></div>
+          <div class="isian"><label class="form-label" for="aturKeluarga">Nama keluarga <span class="muted">(boleh kosong)</span></label><input class="form-control" id="aturKeluarga" maxlength="40" autocomplete="off" placeholder="Misalnya: Keluarga Budi" aria-describedby="aturKeluargaBantu"><div class="form-text" id="aturKeluargaBantu">Tampil di aplikasi dan di judul PDF.</div></div>
+          <div><button type="button" class="btn btn-secondary ripple-host" data-action="ganti-pin"><i class="bi bi-shield-lock"></i> Ganti PIN</button></div>
+        </div>
+        <div class="tile" data-reveal>
+          <div class="tile-head"><div><h2 class="section-title">Peringatan pengeluaran</h2><p class="section-sub">Berlaku untuk Ayah dan Ibu</p></div></div>
+          <div class="isian">
+            <div class="range-atas"><label class="form-label mb-0" for="aturBatas">Peringatan awal saat pengeluaran mencapai</label><b id="aturBatasNilai">80%</b></div>
+            <input type="range" class="range" id="aturBatas" min="50" max="95" step="5" value="80" aria-describedby="aturBatasBantu">
+            <div class="form-text mt-0" id="aturBatasBantu">Peringatan merah selalu muncul saat pengeluaran melebihi pemasukan.</div>
+          </div>
+          <label class="d-flex align-items-center gap-3 isian" for="aturEmailAktif" style="min-height:44px"><span class="flex-grow-1"><span class="d-block fw-medium small">Kirim email peringatan</span><span class="form-text mt-0">Paling banyak sekali dalam sebulan</span></span><span class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" role="switch" id="aturEmailAktif"></span></label>
+          <div class="isian"><label class="form-label" for="aturEmailAyah">Email Ayah</label><input class="form-control" type="email" id="aturEmailAyah" autocomplete="off" placeholder="ayah@contoh.com"><div class="field-error" id="aturEmailAyah-err" role="alert"></div></div>
+          <div class="isian"><label class="form-label" for="aturEmailIbu">Email Ibu</label><input class="form-control" type="email" id="aturEmailIbu" autocomplete="off" placeholder="ibu@contoh.com"><div class="field-error" id="aturEmailIbu-err" role="alert"></div></div>
+        </div>
+        <div class="tile tile--flush" data-reveal>
+          <div class="tile-head mb-2"><div><h2 class="section-title">Tampilan</h2><p class="section-sub">Hanya untuk perangkat ini</p></div></div>
+          <div class="list">
+            <label class="list-row is-clickable" for="setDark"><span class="row-icon"><i class="bi bi-moon-stars"></i></span><span class="grow"><span class="title d-block">Mode gelap</span><span class="sub">Lebih nyaman di ruangan redup</span></span><span class="form-check form-switch m-0"><input class="form-check-input js-theme-switch" type="checkbox" role="switch" id="setDark"></span></label>
+            <label class="list-row is-clickable" for="setText"><span class="row-icon"><i class="bi bi-type"></i></span><span class="grow"><span class="title d-block">Huruf besar</span><span class="sub">Semua teks 12,5% lebih besar</span></span><span class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" role="switch" id="setText"></span></label>
+          </div>
+        </div>
+        <div data-reveal><button type="button" class="btn btn-secondary ripple-host w-100" data-action="keluar"><i class="bi bi-box-arrow-right"></i> Keluar</button><p class="form-text text-center mt-3" id="versiApp"></p></div>
+      </form>
+    </section>
+  </main>
+
+  <!-- Navigasi bawah (HP dan tablet) -->
+  <nav class="bottomnav" id="bottomNav" aria-label="Navigasi bawah">
+    <span class="nav-indicator" aria-hidden="true"></span>
+    <a href="#" class="nav-link ripple-host active" data-section="beranda"><i class="bi bi-house-door" data-icon="bi-house-door"></i><span>Beranda</span></a>
+    <a href="#" class="nav-link ripple-host" data-section="riwayat"><i class="bi bi-list-ul" data-icon="bi-list-ul" data-icon-on="bi-list-ul"></i><span>Riwayat</span></a>
+    <button type="button" class="nav-link nav-catat" data-action="catat" aria-label="Catat transaksi"><i class="bi bi-plus-lg"></i><span>Catat</span></button>
+    <a href="#" class="nav-link ripple-host" data-section="rekap"><i class="bi bi-bar-chart" data-icon="bi-bar-chart"></i><span>Rekap</span></a>
+    <a href="#" class="nav-link ripple-host" data-section="kategori"><i class="bi bi-tags" data-icon="bi-tags"></i><span>Kategori</span></a>
+  </nav>
+
+  <!-- Bar simpan untuk Pengaturan -->
+  <div class="action-bar" id="actionBar" role="region" aria-label="Simpan perubahan">
+    <span class="grow" id="actionBarText">Ada perubahan</span>
+    <button class="btn btn-link" type="button" data-action="batal-atur">Batal</button>
+    <button class="btn btn-primary ripple-host" type="button" data-action="simpan-atur">Simpan</button>
+  </div>
+  </div>
+
+  <!-- ═══ FORM CATAT ═══ layar penuh di HP, modal di desktop -->
+  <div class="modal fade" id="catatModal" tabindex="-1" aria-labelledby="catatTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-md-down catat-dialog">
+      <form class="modal-content" id="catatForm" novalidate>
+        <div class="modal-header"><h5 class="modal-title" id="catatTitle">Catat transaksi</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+        <div class="modal-body">
+          <div class="form-alert merah" id="catatInfo" role="alert" hidden></div>
+          <div class="isian">
+            <div class="segmented full" id="jenisSeg" role="group" aria-label="Jenis transaksi">
+              <span class="seg-indicator" aria-hidden="true"></span>
+              <button type="button" aria-pressed="true" data-jenis="keluar">Pengeluaran</button>
+              <button type="button" aria-pressed="false" data-jenis="masuk">Pemasukan</button>
+            </div>
+          </div>
+          <div class="isian">
+            <label class="form-label" for="nominal">Nominal</label>
+            <div class="nominal-box"><span aria-hidden="true">Rp</span><input id="nominal" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="nominal-err"></div>
+            <div class="field-error" id="nominal-err" role="alert"></div>
+          </div>
+          <fieldset class="isian" id="katField" aria-describedby="kategori-err">
+            <legend class="form-label">Kategori</legend>
+            <div class="kat-grid" id="katGrid"></div>
+            <div class="field-error" id="kategori-err" role="alert"></div>
+          </fieldset>
+          <div class="isian">
+            <label class="form-label" for="tanggal">Tanggal</label>
+            <input class="form-control" type="date" id="tanggal" aria-describedby="tanggal-err">
+            <div class="field-error" id="tanggal-err" role="alert"></div>
+          </div>
+          <div class="isian mb-0">
+            <div class="baris-hitung"><label class="form-label" for="catatan">Catatan <span class="muted">(boleh kosong)</span></label><span class="form-text mt-0" id="catatanHitung" aria-hidden="true">0/150</span></div>
+            <input class="form-control" id="catatan" maxlength="150" autocomplete="off" placeholder="Misalnya: belanja mingguan">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="catatTutup">Batal</button>
+          <button type="submit" class="btn btn-primary ripple-host" id="catatSimpan">Simpan transaksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal konfirmasi (ID sama dengan keluarga gas-webapp) -->
+  <div class="modal fade modal-sheet" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="deleteModalTitle">Lanjutkan?</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+        <div class="modal-body pt-0"><p class="mb-0 muted" id="deleteModalBody"></p></div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button type="button" class="btn btn-danger" id="confirmDeleteBtn">Lanjutkan</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal formulir dan rincian -->
+  <div class="modal fade modal-sheet" id="formModal" tabindex="-1" aria-labelledby="formModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <form class="modal-content" id="formModalForm" novalidate>
+        <div class="modal-header"><h5 class="modal-title" id="formModalTitle">Formulir</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+        <div class="modal-body pt-0" id="formModalBody"></div>
+        <div class="modal-footer" id="formModalFoot"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-primary ripple-host" id="formModalSave">Simpan</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container toast-stack" id="toastContainer" aria-live="polite"></div>
+</body>
+</html>
