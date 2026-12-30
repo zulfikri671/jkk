@@ -29,6 +29,23 @@ var JKK = (function () {
     return b;
   }
 
+  /**
+   * [REV 2026-12-30] W2: anggaran satu kategori pada bulan tertentu.
+   * riwayatAnggaran = [[mulai, nominal], …] urut dari yang paling lama; mulai '' berarti sejak awal. Tanpa riwayat, satu angka berlaku untuk semua bulan.
+   */
+  function anggaranBulan(k, ym) {
+    var r = k.riwayatAnggaran, v = 0;
+    if (!r || !r.length) return Number(k.anggaran) || 0;
+    r.forEach(function (x) { if (x[0] <= ym) v = x[1]; });
+    return v;
+  }
+  /** Catat angka baru mulai bulan ym. Bulan sebelumnya tetap memakai angka lama. */
+  function ubahAnggaran(riwayat, lama, baru, ym) {
+    var r = (riwayat && riwayat.length ? riwayat : [['', lama || 0]]).filter(function (x) { return x[0] < ym; });
+    if (!r.length || r[r.length - 1][1] !== baru) r.push([ym, baru]);
+    return r;
+  }
+
   /** PRD F7. Dibandingkan sebagai bilangan bulat supaya batasnya tepat. */
   function status(masuk, keluar, batas) { return !masuk ? 'netral' : keluar > masuk ? 'merah' : keluar * 100 >= batas * masuk ? 'kuning' : 'aman'; }
 
@@ -69,6 +86,6 @@ var JKK = (function () {
     return Object.keys(g).length ? { galat: g } : { data: { tanggal: d.tanggal, jenis: d.jenis, idKategori: String(d.idKategori), nominal: nominal, catatan: catatan } };
   }
 
-  return { BATAS_NOMINAL: BATAS_NOMINAL, geserBulan: geserBulan, hariDalamBulan: hariDalamBulan, tanggalSah: tanggalSah, bulanKosong: bulanKosong, salinBulan: salinBulan, tambah: tambah, status: status, beranda: beranda, rekap: rekap, periksaTransaksi: periksaTransaksi };
+  return { BATAS_NOMINAL: BATAS_NOMINAL, geserBulan: geserBulan, hariDalamBulan: hariDalamBulan, tanggalSah: tanggalSah, bulanKosong: bulanKosong, salinBulan: salinBulan, tambah: tambah, status: status, anggaranBulan: anggaranBulan, ubahAnggaran: ubahAnggaran, beranda: beranda, rekap: rekap, periksaTransaksi: periksaTransaksi };
 })();
 if (typeof module !== 'undefined') module.exports = JKK;

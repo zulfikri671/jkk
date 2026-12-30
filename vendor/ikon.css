@@ -1,6 +1,6 @@
-/* Bootstrap Icons 1.11.3 (MIT), hanya 77 ikon yang dipakai JKK agar ringan.
+/* Bootstrap Icons 1.11.3 (MIT), hanya 78 ikon yang dipakai JKK agar ringan.
    Butuh ikon lain? Ganti berkas ini dan ikon.woff2 dengan versi lengkap dari icons.getbootstrap.com. */
-@font-face{font-display:block;font-family:"bootstrap-icons";src:url("ikon.woff2?v=1.1.0") format("woff2")}
+@font-face{font-display:block;font-family:"bootstrap-icons";src:url("ikon.woff2?v=1.2.0") format("woff2")}
 .bi::before,[class^="bi-"]::before,[class*=" bi-"]::before{display:inline-block;font-family:"bootstrap-icons"!important;font-style:normal;font-weight:normal!important;font-variant:normal;text-transform:none;line-height:1;vertical-align:-.125em;-webkit-font-smoothing:antialiased}
 .bi-airplane::before{content:"\f7cd"}
 .bi-arrow-clockwise::before{content:"\f116"}
@@ -26,6 +26,7 @@
 .bi-clock::before{content:"\f293"}
 .bi-cloud-slash::before{content:"\f2b8"}
 .bi-controller::before{content:"\f2d4"}
+.bi-copy::before{content:"\f759"}
 .bi-credit-card::before{content:"\f2dc"}
 .bi-cup-hot::before{content:"\f7eb"}
 .bi-download::before{content:"\f30a"}

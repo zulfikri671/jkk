@@ -5,9 +5,9 @@
  */
 window.JKK_CONTOH = (() => {
   const kini = hariIni(), ini = kini.slice(0, 7), pin = { ayah: '123456', ibu: '123456' };
-  const K = (idKategori, nama, jenis, ikon, warna, anggaran = 0) => ({ idKategori, nama, jenis, ikon, warna, status: 'aktif', anggaran });
-  let versi = 1, no = 0, benih = 7, pengaturan = { batasKuning: 80, emailPeringatan: true, namaKeluarga: 'Keluarga Contoh' };
-  const pengguna = [{ id: 'ayah', nama: 'Ayah', email: 'ayah@contoh.com' }, { id: 'ibu', nama: 'Ibu', email: 'ibu@contoh.com' }], trx = [];
+  const K = (idKategori, nama, jenis, ikon, warna, anggaran = 0) => ({ idKategori, nama, jenis, ikon, warna, status: 'aktif', anggaran, riwayatAnggaran: [] });
+  let versi = 1, no = 0, benih = 7, pengaturan = { batasKuning: 80, emailPeringatan: true, namaKeluarga: 'Keluarga Contoh', cadangan: kini };
+  const pengguna = [{ id: 'ayah', nama: 'Ayah', email: 'ayah@contoh.com' }, { id: 'ibu', nama: 'Ibu', email: 'ibu@contoh.com' }], trx = [], terhapus = {};
   let kategori = [K('m1', 'Gaji', 'masuk', 'wallet2', '#2E8B57'), K('m2', 'Tunjangan', 'masuk', 'award', '#0E8C8C'), K('m3', 'Usaha Sampingan', 'masuk', 'shop', '#2F6FD0'), K('m4', 'Pemasukan Lain', 'masuk', 'plus-circle', '#6B7A90'),
     K('k1', 'Belanja Dapur', 'keluar', 'basket', '#2E8B57', 2400000), K('k2', 'Listrik dan Air', 'keluar', 'lightning-charge', '#C8641B', 550000), K('k3', 'Internet dan Pulsa', 'keluar', 'wifi', '#2F6FD0'), K('k4', 'Transportasi', 'keluar', 'car-front', '#0E8C8C', 700000), K('k5', 'Pendidikan', 'keluar', 'mortarboard', '#8062DC'), K('k6', 'Kesehatan', 'keluar', 'heart-pulse', '#C2488A'), K('k7', 'Cicilan', 'keluar', 'credit-card', '#94703F'), K('k8', 'Sosial dan Donasi', 'keluar', 'people', '#2F6FD0'), K('k9', 'Hiburan', 'keluar', 'film', '#C2488A', 150000), K('k10', 'Pengeluaran Lain', 'keluar', 'three-dots', '#6B7A90')];
   const acak = (a, b, k = 1000) => { benih = (benih * 48271) % 2147483647; return Math.round((a + (b - a) * (benih / 2147483647)) / k) * k; };
@@ -44,10 +44,11 @@ window.JKK_CONTOH = (() => {
       if (t) { yms.push(t.tanggal.slice(0, 7)); Object.assign(t, h.data, { diubahOleh: s, waktuUbah: w }); } else trx.push(t = { id: d.id, ...h.data, dicatatOleh: s, waktuInput: w, diubahOleh: '', waktuUbah: '' });
       naik(); return { transaksi: t, ringkasan: bulan(yms) };
     },
-    hapusTransaksi: (s, { id }) => { const i = trx.findIndex(t => t.id === id); if (i < 0) return { id, ringkasan: {} }; const [t] = trx.splice(i, 1); naik(); return { id, ringkasan: bulan([t.tanggal.slice(0, 7)]) }; },
-    simpanKategori: (s, { data: d }) => { const k = kategori.find(x => x.idKategori === d.idKategori); if (k) Object.assign(k, { nama: d.nama, ikon: d.ikon, warna: d.warna, status: 'aktif' }, d.anggaran === undefined ? {} : { anggaran: d.anggaran }); else kategori.push(K(d.idKategori, d.nama, d.jenis, d.ikon, d.warna, d.anggaran)); naik(); return { kategori: daftarKat() }; },
+    hapusTransaksi: (s, { id }) => { const i = trx.findIndex(t => t.id === id); if (i < 0) return { id, ringkasan: {} }; const [t] = trx.splice(i, 1); terhapus[id] = t; naik(); return { id, ringkasan: bulan([t.tanggal.slice(0, 7)]) }; },
+    pulihkanTransaksi: (s, { id }) => { const t = trx.find(x => x.id === id) || terhapus[id]; if (!t) galat('NOT_FOUND', 'Transaksi ini sudah tidak ada.'); if (terhapus[id]) { trx.push(t); delete terhapus[id]; naik(); } return { transaksi: t, ringkasan: bulan([t.tanggal.slice(0, 7)]) }; },
+    simpanKategori: (s, { data: d }) => { const k = kategori.find(x => x.idKategori === d.idKategori); if (k && d.anggaran !== undefined && d.anggaran !== k.anggaran) k.riwayatAnggaran = JKK.ubahAnggaran(k.riwayatAnggaran, k.anggaran, d.anggaran, ini); if (k) Object.assign(k, { nama: d.nama, ikon: d.ikon, warna: d.warna, status: 'aktif' }, d.anggaran === undefined ? {} : { anggaran: d.anggaran }); else kategori.push(K(d.idKategori, d.nama, d.jenis, d.ikon, d.warna, d.anggaran)); naik(); return { kategori: daftarKat() }; },
     hapusKategori: (s, { id }) => { const k = kategori.find(x => x.idKategori === id), pakai = trx.some(t => t.idKategori === id); if (pakai) k.status = 'nonaktif'; else kategori = kategori.filter(x => x !== k); naik(); return { hasil: pakai ? 'disembunyikan' : 'dihapus', kategori: daftarKat() }; },
-    simpanPengaturan: (s, { data: d }) => { pengaturan = { batasKuning: d.batasKuning, emailPeringatan: d.emailPeringatan, namaKeluarga: d.namaKeluarga }; pengguna.forEach(u => { u.email = d.email[u.id]; if (u.id === s) u.nama = d.namaTampilan; }); naik(); return { pengguna, pengaturan }; }
+    simpanPengaturan: (s, { data: d }) => { pengaturan = { cadangan: kini, batasKuning: d.batasKuning, emailPeringatan: d.emailPeringatan, namaKeluarga: d.namaKeluarga }; pengguna.forEach(u => { u.email = d.email[u.id]; if (u.id === s) u.nama = d.namaTampilan; }); naik(); return { pengguna, pengaturan }; }
   };
   const jalankan = (aksi, token, p) => { try { return { ok: true, data: salin(AKSI[aksi](String(token).split('.')[1], p || {})) }; } catch (e) { return { ok: false, error: { code: e.code || 'SERVER', message: e.message, data: e.data } }; } };
   return async badan => {

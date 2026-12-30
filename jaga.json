@@ -1,0 +1,896 @@
+{
+ "app": "JKK",
+ "jam": "2026-12-30T03:00:00Z",
+ "abaikan": [
+  "habis",
+  "versiLama"
+ ],
+ "siapkan": [
+  {
+   "fn": "siapkanAplikasi",
+   "log": "Ayah : (\\d{6})",
+   "simpan": "pin"
+  },
+  {
+   "aksi": "masuk",
+   "payload": {
+    "idPengguna": "ayah",
+    "pin": "$pin"
+   },
+   "token": false,
+   "simpan": "g"
+  },
+  {
+   "aksi": "gantiPin",
+   "payload": {
+    "pinLama": "$pin",
+    "pinBaru": "246810"
+   },
+   "simpan": "g"
+  },
+  {
+   "aksi": "awal",
+   "payload": {},
+   "simpan": "a"
+  },
+  {
+   "cari": "$a.data.kategori",
+   "dengan": {
+    "nama": "Gaji"
+   },
+   "simpan": "gaji"
+  },
+  {
+   "cari": "$a.data.kategori",
+   "dengan": {
+    "nama": "Belanja Dapur"
+   },
+   "simpan": "dapur"
+  },
+  {
+   "cari": "$a.data.kategori",
+   "dengan": {
+    "nama": "Transportasi"
+   },
+   "simpan": "trans"
+  },
+  {
+   "aksi": "simpanTransaksi",
+   "payload": {
+    "data": {
+     "id": "trx_contoh-01",
+     "baru": true,
+     "tanggal": "2026-11-05",
+     "jenis": "masuk",
+     "idKategori": "$gaji.idKategori",
+     "nominal": 6000000,
+     "catatan": "Gaji contoh"
+    }
+   }
+  },
+  {
+   "aksi": "simpanTransaksi",
+   "payload": {
+    "data": {
+     "id": "trx_contoh-02",
+     "baru": true,
+     "tanggal": "2026-11-05",
+     "jenis": "keluar",
+     "idKategori": "$dapur.idKategori",
+     "nominal": 1750000,
+     "catatan": "Belanja mingguan"
+    }
+   }
+  },
+  {
+   "aksi": "simpanTransaksi",
+   "payload": {
+    "data": {
+     "id": "trx_contoh-03",
+     "baru": true,
+     "tanggal": "2026-12-10",
+     "jenis": "masuk",
+     "idKategori": "$gaji.idKategori",
+     "nominal": 6000000,
+     "catatan": "Gaji contoh"
+    }
+   }
+  },
+  {
+   "aksi": "simpanTransaksi",
+   "payload": {
+    "data": {
+     "id": "trx_contoh-04",
+     "baru": true,
+     "tanggal": "2026-12-10",
+     "jenis": "keluar",
+     "idKategori": "$trans.idKategori",
+     "nominal": 450000,
+     "catatan": "Bensin"
+    }
+   }
+  },
+  {
+   "aksi": "simpanTransaksi",
+   "payload": {
+    "data": {
+     "id": "trx_contoh-05",
+     "baru": true,
+     "tanggal": "2026-12-10",
+     "jenis": "keluar",
+     "idKategori": "$dapur.idKategori",
+     "nominal": 1500000,
+     "catatan": "Belanja mingguan"
+    }
+   }
+  },
+  {
+   "aksi": "simpanKategori",
+   "payload": {
+    "data": {
+     "idKategori": "$dapur.idKategori",
+     "baru": false,
+     "nama": "Belanja Dapur",
+     "jenis": "keluar",
+     "ikon": "basket",
+     "warna": "#2E8B57",
+     "anggaran": 1200000
+    }
+   }
+  }
+ ],
+ "token": "$g.data.token",
+ "bentuk": {
+  "aksi": "action",
+  "isi": "payload",
+  "token": "token"
+ },
+ "layar": {
+  "localStorage": {
+   "jkkSesi": {
+    "token": "$g.data.token",
+    "habis": "$g.data.habis",
+    "pengguna": {
+     "id": "ayah",
+     "nama": "Ayah"
+    }
+   },
+   "jkkPasangTutup": "1"
+  },
+  "sessionStorage": {}
+ },
+ "uji": [
+  {
+   "aksi": "awal",
+   "payload": {}
+  },
+  {
+   "aksi": "awal",
+   "nama": "awal rentang",
+   "payload": {
+    "dari": "2026-11",
+    "sampai": "2026-12"
+   }
+  },
+  {
+   "aksi": "transaksi",
+   "payload": {
+    "dari": "2026-11",
+    "sampai": "2026-12"
+   }
+  },
+  {
+   "aksi": "transaksi",
+   "nama": "transaksi rentang salah",
+   "payload": {
+    "dari": "x"
+   },
+   "harapGagal": true
+  },
+  {
+   "aksi": "awal",
+   "nama": "tanpa login",
+   "payload": {},
+   "token": false,
+   "harapGagal": true
+  },
+  {
+   "aksi": "masuk",
+   "nama": "masuk benar",
+   "token": false,
+   "payload": {
+    "idPengguna": "ayah",
+    "pin": "246810"
+   }
+  },
+  {
+   "aksi": "masuk",
+   "nama": "masuk PIN salah",
+   "token": false,
+   "payload": {
+    "idPengguna": "ayah",
+    "pin": "000000"
+   },
+   "harapGagal": true
+  },
+  {
+   "aksi": "masuk",
+   "nama": "masuk PIN bukan angka",
+   "token": false,
+   "payload": {
+    "idPengguna": "ayah",
+    "pin": "abc"
+   },
+   "harapGagal": true
+  },
+  {
+   "aksi": "simpanTransaksi",
+   "payload": {
+    "data": {
+     "id": "trx_contoh-06",
+     "baru": true,
+     "tanggal": "2026-12-10",
+     "jenis": "keluar",
+     "idKategori": "$trans.idKategori",
+     "nominal": 25000,
+     "catatan": "Parkir"
+    }
+   },
+   "simpan": "t6"
+  },
+  {
+   "aksi": "simpanTransaksi",
+   "nama": "simpan ulang tidak menggandakan",
+   "payload": {
+    "data": {
+     "id": "trx_contoh-06",
+     "baru": true,
+     "tanggal": "2026-12-10",
+     "jenis": "keluar",
+     "idKategori": "$trans.idKategori",
+     "nominal": 25000,
+     "catatan": "Parkir"
+    }
+   }
+  },
+  {
+   "aksi": "simpanTransaksi",
+   "nama": "ubah transaksi",
+   "payload": {
+    "data": {
+     "id": "trx_contoh-06",
+     "baru": false,
+     "waktuUbah": "",
+     "tanggal": "2026-11-05",
+     "jenis": "keluar",
+     "idKategori": "$trans.idKategori",
+     "nominal": 30000,
+     "catatan": "Parkir"
+    }
+   },
+   "simpan": "t7"
+  },
+  {
+   "aksi": "simpanTransaksi",
+   "nama": "ubah versi lama ditolak",
+   "payload": {
+    "data": {
+     "id": "trx_contoh-06",
+     "baru": false,
+     "waktuUbah": "lama",
+     "tanggal": "2026-11-05",
+     "jenis": "keluar",
+     "idKategori": "$trans.idKategori",
+     "nominal": 1,
+     "catatan": ""
+    }
+   },
+   "harapGagal": true
+  },
+  {
+   "aksi": "simpanTransaksi",
+   "nama": "nominal nol ditolak",
+   "payload": {
+    "data": {
+     "id": "trx_contoh-08",
+     "baru": true,
+     "tanggal": "2026-12-10",
+     "jenis": "keluar",
+     "idKategori": "$trans.idKategori",
+     "nominal": 0,
+     "catatan": ""
+    }
+   },
+   "harapGagal": true
+  },
+  {
+   "aksi": "hapusTransaksi",
+   "payload": {
+    "id": "trx_contoh-06",
+    "waktuUbah": "$t7.data.transaksi.waktuUbah"
+   }
+  },
+  {
+   "aksi": "hapusTransaksi",
+   "nama": "hapus gaji",
+   "payload": {
+    "id": "trx_contoh-03",
+    "waktuUbah": ""
+   }
+  },
+  {
+   "aksi": "simpanKategori",
+   "nama": "tambah kategori",
+   "payload": {
+    "data": {
+     "idKategori": "kat_contoh-1",
+     "baru": true,
+     "nama": "Tabungan",
+     "jenis": "keluar",
+     "ikon": "piggy-bank",
+     "warna": "#0E8C8C",
+     "anggaran": 0
+    }
+   }
+  },
+  {
+   "aksi": "simpanKategori",
+   "nama": "nama kategori kembar ditolak",
+   "payload": {
+    "data": {
+     "idKategori": "kat_contoh-2",
+     "baru": true,
+     "nama": "tabungan",
+     "jenis": "keluar",
+     "ikon": "piggy-bank",
+     "warna": "#0E8C8C"
+    }
+   },
+   "harapGagal": true
+  },
+  {
+   "aksi": "simpanKategori",
+   "nama": "ubah anggaran",
+   "payload": {
+    "data": {
+     "idKategori": "$dapur.idKategori",
+     "baru": false,
+     "nama": "Belanja Dapur",
+     "jenis": "keluar",
+     "ikon": "basket",
+     "warna": "#2E8B57",
+     "anggaran": 2000000
+    }
+   }
+  },
+  {
+   "aksi": "hapusKategori",
+   "nama": "hapus kategori kosong",
+   "payload": {
+    "id": "kat_contoh-1"
+   }
+  },
+  {
+   "aksi": "hapusKategori",
+   "nama": "kategori terpakai disembunyikan",
+   "payload": {
+    "id": "$trans.idKategori"
+   }
+  },
+  {
+   "aksi": "simpanPengaturan",
+   "payload": {
+    "data": {
+     "namaTampilan": "Ayah Contoh",
+     "namaKeluarga": "Keluarga Contoh",
+     "batasKuning": 75,
+     "emailPeringatan": true,
+     "email": {
+      "ayah": "ayah@contoh.com",
+      "ibu": ""
+     }
+    }
+   }
+  },
+  {
+   "aksi": "simpanPengaturan",
+   "nama": "pengaturan salah ditolak",
+   "payload": {
+    "data": {
+     "namaTampilan": "",
+     "batasKuning": 75
+    }
+   },
+   "harapGagal": true
+  },
+  {
+   "aksi": "cek",
+   "payload": {}
+  },
+  {
+   "aksi": "prosesAntrean",
+   "payload": {}
+  },
+  {
+   "aksi": "batch",
+   "payload": {
+    "calls": [
+     {
+      "action": "cek"
+     }
+    ]
+   }
+  },
+  {
+   "aksi": "awal",
+   "nama": "awal setelah semua perubahan",
+   "payload": {}
+  },
+  {
+   "aksi": "keluar",
+   "payload": {}
+  }
+ ],
+ "halaman": [
+  {
+   "nama": "beranda",
+   "hash": ""
+  },
+  {
+   "nama": "beranda pengeluaran semua",
+   "langkah": [
+    [
+     "klik",
+     "#berandaJenisSeg [data-jenis=keluar]"
+    ],
+    [
+     "klik",
+     "#berandaRentangSeg [data-rentang=semua]"
+    ]
+   ]
+  },
+  {
+   "nama": "beranda per tanggal gelap",
+   "gelap": true,
+   "langkah": [
+    [
+     "klik",
+     "#berandaRentangSeg [data-rentang=\"1\"]"
+    ]
+   ]
+  },
+  {
+   "nama": "riwayat",
+   "langkah": [
+    [
+     "klik",
+     "[data-section=riwayat]"
+    ]
+   ]
+  },
+  {
+   "nama": "riwayat cari",
+   "langkah": [
+    [
+     "klik",
+     "[data-section=riwayat]"
+    ],
+    [
+     "isi",
+     "#cariCatatan",
+     "Belanja"
+    ],
+    [
+     "tunggu",
+     "400"
+    ]
+   ]
+  },
+  {
+   "nama": "riwayat kosong",
+   "langkah": [
+    [
+     "klik",
+     "[data-section=riwayat]"
+    ],
+    [
+     "isi",
+     "#cariCatatan",
+     "tidak ada"
+    ],
+    [
+     "tunggu",
+     "400"
+    ]
+   ]
+  },
+  {
+   "nama": "rekap bulanan",
+   "langkah": [
+    [
+     "klik",
+     "[data-section=rekap]"
+    ]
+   ]
+  },
+  {
+   "nama": "rekap tahunan",
+   "langkah": [
+    [
+     "klik",
+     "[data-section=rekap]"
+    ],
+    [
+     "klik",
+     "[data-periode=tahunan]"
+    ]
+   ]
+  },
+  {
+   "nama": "kategori",
+   "langkah": [
+    [
+     "klik",
+     "[data-section=kategori]"
+    ]
+   ]
+  },
+  {
+   "nama": "form catat",
+   "langkah": [
+    [
+     "klik",
+     "[data-action=catat]"
+    ],
+    [
+     "tunggu",
+     "300"
+    ]
+   ]
+  },
+  {
+   "nama": "tambah kategori",
+   "langkah": [
+    [
+     "klik",
+     "[data-section=kategori]"
+    ],
+    [
+     "klik",
+     "[data-action=tambah-kategori]"
+    ],
+    [
+     "tunggu",
+     "300"
+    ]
+   ]
+  },
+  {
+   "nama": "pengaturan",
+   "langkah": [
+    [
+     "klik",
+     "[data-section-link=pengaturan], [data-section=pengaturan]"
+    ]
+   ]
+  }
+ ],
+ "alur": [
+  {
+   "nama": "catat lagi",
+   "langkah": [
+    [
+     "buka",
+     ""
+    ],
+    [
+     "klik",
+     "[data-section=riwayat]"
+    ],
+    [
+     "klik",
+     "#riwayatIsi .list-row:has-text(\"Bensin\")"
+    ],
+    [
+     "klik",
+     "#formModal [data-action=catat-lagi]"
+    ],
+    [
+     "tunggu",
+     "300"
+    ],
+    [
+     "harapNilai",
+     "#nominal",
+     "450.000"
+    ],
+    [
+     "harapNilai",
+     "#catatan",
+     "Bensin"
+    ]
+   ]
+  },
+  {
+   "nama": "catat pengeluaran",
+   "langkah": [
+    [
+     "buka",
+     ""
+    ],
+    [
+     "klik",
+     "[data-action=catat]"
+    ],
+    [
+     "isi",
+     "#nominal",
+     "50000"
+    ],
+    [
+     "klik",
+     "#katGrid label:has-text(\"Hiburan\")"
+    ],
+    [
+     "isi",
+     "#catatan",
+     "Nonton"
+    ],
+    [
+     "klik",
+     "#catatSimpan"
+    ],
+    [
+     "klik",
+     "#catatTutup"
+    ],
+    [
+     "klik",
+     "[data-section=riwayat]"
+    ],
+    [
+     "harap",
+     "#riwayatIsi .list-row",
+     "Nonton"
+    ]
+   ]
+  },
+  {
+   "nama": "ubah transaksi",
+   "langkah": [
+    [
+     "buka",
+     ""
+    ],
+    [
+     "klik",
+     "[data-section=riwayat]"
+    ],
+    [
+     "klik",
+     "#riwayatIsi .list-row:has-text(\"Bensin\")"
+    ],
+    [
+     "klik",
+     "#formModal [data-action=ubah-trx]"
+    ],
+    [
+     "isi",
+     "#nominal",
+     "475000"
+    ],
+    [
+     "klik",
+     "#catatSimpan"
+    ],
+    [
+     "harap",
+     "#riwayatIsi .list-row",
+     "475.000"
+    ]
+   ]
+  },
+  {
+   "nama": "hapus lalu urungkan",
+   "langkah": [
+    [
+     "buka",
+     ""
+    ],
+    [
+     "klik",
+     "[data-section=riwayat]"
+    ],
+    [
+     "klik",
+     "#riwayatIsi .list-row:has-text(\"Bensin\")"
+    ],
+    [
+     "klik",
+     "#formModal [data-action=hapus-trx]"
+    ],
+    [
+     "tunggu",
+     "300"
+    ],
+    [
+     "klik",
+     "#confirmDeleteBtn"
+    ],
+    [
+     "harapTidakAda",
+     "#riwayatIsi .list-row:has-text(\"Bensin\")"
+    ],
+    [
+     "klik",
+     ".t-aksi"
+    ],
+    [
+     "harap",
+     "#riwayatIsi .list-row",
+     "Bensin"
+    ]
+   ]
+  },
+  {
+   "nama": "cari di semua bulan",
+   "langkah": [
+    [
+     "buka",
+     ""
+    ],
+    [
+     "klik",
+     "[data-section=riwayat]"
+    ],
+    [
+     "isi",
+     "#cariCatatan",
+     "Gaji"
+    ],
+    [
+     "tunggu",
+     "400"
+    ],
+    [
+     "klik",
+     "[data-action=cari-semua]"
+    ],
+    [
+     "harap",
+     "#riwayatIsi .jumlah",
+     "2 transaksi di semua bulan"
+    ]
+   ]
+  },
+  {
+   "nama": "anggaran baru tidak mengubah bulan lalu",
+   "langkah": [
+    [
+     "buka",
+     ""
+    ],
+    [
+     "klik",
+     "[data-section=kategori]"
+    ],
+    [
+     "klik",
+     "#katKeluar .list-row:has-text(\"Belanja Dapur\") [data-action=ubah-kategori]"
+    ],
+    [
+     "tunggu",
+     "300"
+    ],
+    [
+     "isi",
+     "#katAnggaran",
+     "3000000"
+    ],
+    [
+     "klik",
+     "#formModalSave"
+    ],
+    [
+     "klik",
+     "[data-section=beranda]"
+    ],
+    [
+     "harapTidakAda",
+     "#bannerAnggaran"
+    ],
+    [
+     "klik",
+     "[data-action=geser-bulan]"
+    ],
+    [
+     "harap",
+     "#bannerAnggaran",
+     "Belanja Dapur"
+    ]
+   ]
+  },
+  {
+   "nama": "ganti nama kategori",
+   "langkah": [
+    [
+     "buka",
+     ""
+    ],
+    [
+     "klik",
+     "[data-section=kategori]"
+    ],
+    [
+     "klik",
+     "#katKeluar .list-row:has-text(\"Hiburan\") [data-action=ubah-kategori]"
+    ],
+    [
+     "tunggu",
+     "300"
+    ],
+    [
+     "isi",
+     "#katNama",
+     "Hiburan Keluarga"
+    ],
+    [
+     "klik",
+     "#formModalSave"
+    ],
+    [
+     "harap",
+     "#katKeluar",
+     "Hiburan Keluarga"
+    ]
+   ]
+  },
+  {
+   "nama": "simpan pengaturan",
+   "langkah": [
+    [
+     "buka",
+     ""
+    ],
+    [
+     "klik",
+     "[data-section-link=pengaturan]"
+    ],
+    [
+     "isi",
+     "#aturKeluarga",
+     "Keluarga Uji"
+    ],
+    [
+     "klik",
+     "[data-action=simpan-atur]"
+    ],
+    [
+     "harap",
+     ".toast-card",
+     "Pengaturan tersimpan"
+    ]
+   ]
+  }
+ ],
+ "versi": "1.2.0",
+ "tanggal": "2026-12-30",
+ "sidik": {
+  "backend/Inti.gs": "153d2a7cb385c351",
+  "backend/Keuangan.gs": "165a72392b8b5b7c",
+  "backend/Logika.gs": "42d118d83f327606",
+  "backend/Migrasi.gs": "15b09e7258aa2891",
+  "backend/Sistem.gs": "81a0bd7e5f483fed",
+  "backend/appsscript.json": "95e4a344b89251a6",
+  "frontend/css/style.css": "bc6b3275bf84fc1a",
+  "frontend/index.html": "460ad4c491687548",
+  "frontend/js/app.js": "2b116b41baaa9512",
+  "frontend/js/contoh.js": "739518b054011bbf",
+  "frontend/js/data.js": "cd35c39a28ab4236",
+  "frontend/js/logika.js": "42d118d83f327606",
+  "frontend/js/tema.js": "429c231e0ca9a2f4",
+  "frontend/js/unduh.js": "973ed2ebfb2af139",
+  "frontend/manifest.json": "6516daa9c96875aa",
+  "frontend/sw.js": "fb3f38ced1a11b20"
+ }
+}

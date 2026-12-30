@@ -1207,3 +1207,17 @@ button.list-row { width: 100%; border-width: 1px 0 0; background: none; color: i
 .anggaran .status-teks.aman { color: var(--text-secondary); font-weight: 500; }
 #bannerAnggaran b { font-weight: 700; }
 .input-group-text { background: var(--bg-secondary); border-color: var(--border-color); color: var(--text-secondary); font-size: var(--fs-sm); }
+
+/* ── [REV 2026-12-30] VERSI 1.2.0 ──────────────────────────────────── */
+@media (max-width: 1023.98px) { .toast-stack { max-width: calc(100% - var(--space-3) * 2); } }      /* tombol di pemberitahuan tidak keluar dari tepi layar */
+.toast-card .t-aksi { align-self: center; flex: none; min-height: 40px; padding: 0 var(--space-3); border: 0; border-radius: 10px; background: var(--accent-light); color: var(--accent); font: inherit; font-size: var(--fs-sm); font-weight: 700; }
+.jumlah-aksi { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); margin-left: auto; }
+.jumlah-aksi .link-btn { margin: -6px 0; padding: 0; min-height: 44px; }
+@media (max-width: 767.98px) { .jumlah-aksi { flex-basis: 100%; margin-left: 0; } }
+.kpi-value.panjang { font-size: calc(var(--fs-2xl) * .82); letter-spacing: -.03em; }
+.kpi--selisih .kpi-value.panjang, .rekap-hero .kpi-value.panjang { font-size: calc(var(--fs-3xl) * .72); }
+.rekap-hero dd.panjang { font-size: var(--fs-md); letter-spacing: -.02em; }
+@media (max-width: 767.98px) { .kpi--baris .kpi-value.panjang { font-size: var(--fs-md); } .data-table td.num.dua { flex-wrap: wrap; row-gap: 0; } .data-table td.num.dua small { flex-basis: 100%; text-align: right; } .data-table td.num[data-label="Perubahan"] { white-space: normal; text-align: right; } }
+/* Papan ketik HP: lihat initPapanKetik */
+.modal { height: calc(100% - var(--papan, 0px)); }
+@media (max-width: 575.98px) { .modal-sheet .modal-dialog { bottom: var(--papan, 0px); max-height: calc(92vh - var(--papan, 0px)); } .modal-sheet .modal-content { max-height: calc(92vh - var(--papan, 0px)); } }

@@ -3,9 +3,9 @@
  * Menyimpan berkas tampilan supaya aplikasi terbuka seketika. Data keuangan dan panggilan ke server tidak pernah disimpan di sini.
  * Naikkan VERSI setiap kali berkas tampilan berubah.
  */
-const VERSI = 'jkk-1.1.0';
-const V = '?v=1.1.0';
-const INTI = ['./', 'manifest.json', 'js/config.js', 'ikon/ikon-192.png', 'vendor/ikon.woff2?v=1.1.0', 'vendor/inter-400.woff2', 'vendor/inter-500.woff2', 'vendor/inter-600.woff2', 'vendor/inter-700.woff2']
+const VERSI = 'jkk-1.2.0';
+const V = '?v=1.2.0';
+const INTI = ['./', 'manifest.json', 'js/config.js', 'ikon/ikon-192.png', 'vendor/ikon.woff2?v=1.2.0', 'vendor/inter-400.woff2', 'vendor/inter-500.woff2', 'vendor/inter-600.woff2', 'vendor/inter-700.woff2']
   .concat(['js/tema.js', 'js/logika.js', 'js/data.js', 'js/app.js', 'css/style.css', 'vendor/bootstrap.min.css', 'vendor/bootstrap.min.js', 'vendor/ikon.css'].map(f => f + V));
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSI).then(c => c.addAll(INTI.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
