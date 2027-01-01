@@ -2,7 +2,7 @@
  * JKK — app.js
  * Tampilan: masuk, navigasi, dan tujuh layar. Data dan antrean simpan ada di data.js, hitungan di logika.js.
  */
-const VERSI = '1.2.0';
+const VERSI = '1.3.0';
 
 // ════════════════════════════════════════════════════════
 // BAGIAN 1: MULAI, MASUK, DAN NAVIGASI
@@ -1177,7 +1177,7 @@ function renderKategori() {
     const tombol = (aksi, ikon, label, k) => `<button type="button" class="icon-btn" data-action="${aksi}" data-id="${escapeHtml(k.idKategori)}" aria-label="${escapeHtml(label + ' ' + k.nama)}"><i class="bi bi-${ikon}"></i></button>`;
     $(id).removeAttribute('aria-busy');
     $(id).innerHTML = `<div class="list">${aktif.map(k => `<div class="list-row">${ikonKat(k)}<div class="grow"><div class="title">${escapeHtml(k.nama)}</div><div class="sub">${agr(k)}<span${k.anggaran > 0 ? ' class="hanya-lebar"' : ''}>${pakai(k)}</span></div></div><span class="aksi">${tombol('ubah-kategori', 'pencil', 'Ubah', k)}${tombol('hapus-kategori', 'trash', 'Hapus', k)}</span></div>`).join('')}</div>
-      ${mati.length ? `<div class="sub-kepala">Disembunyikan (${mati.length})</div><div class="list">${mati.map(k => `<div class="list-row nonaktif">${ikonKat(k)}<div class="grow"><div class="title">${escapeHtml(k.nama)}</div><div class="sub"><span>${pakai(k)}</span></div></div><button type="button" class="link-btn border-0 bg-transparent m-0" data-action="aktifkan-kategori" data-id="${escapeHtml(k.idKategori)}" aria-label="${escapeHtml('Aktifkan lagi ' + k.nama)}">Aktifkan</button></div>`).join('')}</div>` : ''}`;
+      ${mati.length ? `<div class="sub-kepala">Disembunyikan (${mati.length})</div><div class="list">${mati.map(k => `<div class="list-row nonaktif">${ikonKat(k)}<div class="grow"><div class="title">${escapeHtml(k.nama)}</div><div class="sub"><span>${pakai(k)}</span></div></div><button type="button" class="link-btn border-0 bg-transparent m-0" data-action="aktifkan-kategori" data-id="${escapeHtml(k.idKategori)}" aria-label="${escapeHtml('Aktifkan lagi ' + k.nama)}">Aktifkan</button></div>`).join('')}</div>` : ''}${jenis === 'masuk' ? kakiPemasukan() : ''}`;
   });
 }
 /** Backend versi 1.0.0 belum mengenal anggaran. Isiannya dikunci supaya angka tidak hilang diam-diam. */
@@ -1225,6 +1225,99 @@ async function hapusKategori(id) {
 function aktifkanKategori(id) {
   const k = kat(id);
   Antre.simpanKat({ idKategori: id, baru: false, nama: k.nama, jenis: k.jenis, ikon: k.ikon, warna: k.warna, asal: asalKategori(k) }); showToast('Kategori aktif lagi', k.nama, 'success');
+}
+
+// ── [REV 2027-01-01] KATEGORI PEMASUKAN: siap pakai, dan memindahkan pemasukan lama ──
+/** nama, ikon, warna, dan pola nama yang dianggap serupa. Yang serupa sudah ada (termasuk yang disembunyikan) tidak ditawarkan lagi. */
+const PEMASUKAN_SIAP = [['Gaji Bulanan', 'wallet2', '#2E8B57', /gaji/i], ['Sampingan', 'shop', '#2F6FD0', /samping/i], ['Hadiah', 'gift', '#C2488A', /hadiah|kado/i], ['Bonus dan THR', 'award', '#C8641B', /bonus|\bthr\b/i],
+  ['Honor', 'briefcase', '#8062DC', /honor/i], ['Penjualan', 'bag', '#0E8C8C', /jual/i], ['Hasil Investasi', 'piggy-bank', '#94703F', /invest|dividen/i]].map(([nama, ikon, warna, pola]) => ({ nama, ikon, warna, pola }));
+const siapPakai = () => PEMASUKAN_SIAP.filter(s => !T.kategori.some(k => k.jenis === 'masuk' && s.pola.test(k.nama)));
+function kakiPemasukan() {
+  const siap = siapPakai(), ada = Object.values(T.ringkasan).some(b => b.m > 0);
+  return (siap.length ? `<div class="sub-kepala" id="siapLbl">Tambah sekali ketuk</div><div class="siap-pakai" role="group" aria-labelledby="siapLbl">${siap.map(s => `<button type="button" class="siap ripple-host" data-action="tambah-siap" data-nama="${s.nama}" aria-label="Tambah kategori ${s.nama}">${ikonKat(s, 'sm')}<span>${s.nama}</span><i class="bi bi-plus-lg" aria-hidden="true"></i></button>`).join('')}</div>` : '')
+    + (ada ? `<div class="pindah-ajak"><p>Pemasukan yang sudah dicatat bisa dipindahkan ke kategori lain, banyak sekaligus.</p><button type="button" class="btn btn-secondary ripple-host" data-action="pindah-pemasukan"><i class="bi bi-tags" aria-hidden="true"></i> Atur pemasukan lama</button></div>` : '');
+}
+function tambahSiap(nama) {
+  const s = siapPakai().find(x => x.nama === nama); if (!s) return '';
+  const id = idBaru('kat'); Antre.simpanKat({ idKategori: id, baru: true, nama: s.nama, jenis: 'masuk', ikon: s.ikon, warna: s.warna });
+  return id;
+}
+
+/** Semua pemasukan dari semua bulan, yang terbaru di atas. Catatan yang masih perlu diperbaiki tidak ikut. */
+const pemasukanSemua = () => Object.keys(T.trx).sort().reverse().flatMap(ym => T.trx[ym].filter(t => t.jenis === 'masuk' && t._tunda !== 'ditolak'));
+const PINDAH_TAMPIL = 100;
+function openPindah() {
+  const p = state.pindah = { ke: '', dari: '', pilih: new Set(), tampil: PINDAH_TAMPIL };
+  openFormModal({
+    title: 'Atur pemasukan lama', saveLabel: 'Pindahkan',
+    bodyHtml: `<div class="pindah-atas"><div><label class="form-label" for="pindahDari">Tampilkan</label><select class="form-select" id="pindahDari"></select></div>
+      <div><label class="form-label" for="pindahKe">Pindahkan ke</label><select class="form-select" id="pindahKe" aria-describedby="pindahKe-err"></select></div><div class="field-error" id="pindahKe-err" role="alert"></div></div>
+      <div class="pindah-pilih" id="pindahPilih" hidden><span id="pindahJumlah" role="status"></span><button type="button" class="link-btn border-0 bg-transparent" data-action="pindah-semua" id="pindahSemua"></button></div><div id="pindahIsi"></div>`,
+    onSubmit: kirimPindah
+  });
+  const batal = $('formModalFoot').querySelector('[data-bs-dismiss]'); batal.textContent = 'Selesai';
+  $('formModal').addEventListener('hidden.bs.modal', () => { batal.textContent = 'Batal'; $('formModalSave').disabled = false; if (state.pindah === p) state.pindah = null; }, { once: true });
+  $('pindahDari').onchange = e => { Object.assign(p, { dari: e.target.value, pilih: new Set(), tampil: PINDAH_TAMPIL }); gambarPindah(); };
+  $('pindahKe').onchange = e => { p.ke = e.target.value; galat('pindahKe', ''); tandaiPindah(); };
+  $('pindahIsi').onchange = e => { const c = e.target; c.checked ? p.pilih.add(c.value) : p.pilih.delete(c.value); galat('pindahKe', ''); tandaiPindah(); };
+  muatPindah();
+}
+/** Daftar transaksi bulan lama mungkin belum ada di memori. Ambil dulu, sekali saja. */
+function muatPindah() {
+  const p = state.pindah; if (!p) return;
+  if (semuaTermuat()) return gambarPindah();
+  isiPindahKe(); showLoading('pindahIsi', 'list', 6); $('formModalSave').disabled = true;
+  const ym = Object.keys(T.ringkasan).sort();
+  muatRentang(ym[0], ym[ym.length - 1]).then(() => { if (state.pindah === p) gambarPindah(); }, err => { if (state.pindah === p) handleLoadError('pindahIsi', err, muatPindah); });
+}
+function isiPindahKe() {
+  const p = state.pindah, o = (v, t) => `<option value="${escapeHtml(v)}" ${p.ke === v ? 'selected' : ''}>${escapeHtml(t)}</option>`, siap = siapPakai();
+  $('pindahKe').innerHTML = o('', 'Pilih kategori') + `<optgroup label="Kategori Anda">${T.kategori.filter(k => k.jenis === 'masuk' && k.status === 'aktif').map(k => o(k.idKategori, k.nama)).join('')}</optgroup>` + (siap.length ? `<optgroup label="Buat baru">${siap.map(s => o('siap:' + s.nama, '+ ' + s.nama)).join('')}</optgroup>` : '');
+}
+const barisPindah = () => { const p = state.pindah; return pemasukanSemua().filter(t => !p.dari || t.idKategori === p.dari); };
+function gambarPindah() {
+  const p = state.pindah, semua = pemasukanSemua(), n = {}; semua.forEach(t => { n[t.idKategori] = (n[t.idKategori] || 0) + 1; });
+  const o = (v, t, j) => `<option value="${escapeHtml(v)}" ${p.dari === v ? 'selected' : ''}>${escapeHtml(t)} (${formatAngka(j)})</option>`;
+  $('pindahDari').innerHTML = o('', 'Semua', semua.length) + Object.keys(n).concat(p.dari && !n[p.dari] ? p.dari : []).sort((a, b) => (n[b] || 0) - (n[a] || 0)).map(id => o(id, kat(id).nama, n[id] || 0)).join('');
+  isiPindahKe();
+  const rows = barisPindah(), el = $('pindahIsi'); el.removeAttribute('aria-busy');
+  if (!rows.length) showState(el, 'empty', p.dari ? { illus: 'done', title: `Tidak ada lagi di ${kat(p.dari).nama}`, text: 'Semuanya sudah dipindahkan.' } : { illus: 'list', title: 'Belum ada pemasukan', text: 'Pemasukan yang sudah dicatat akan tampil di sini.' });
+  else el.innerHTML = `<div class="list">${rows.slice(0, p.tampil).map(t => { const k = kat(t.idKategori); return `<label class="list-row is-clickable pindah-baris"><input type="checkbox" class="form-check-input" value="${escapeHtml(t.id)}" data-kat="${escapeHtml(t.idKategori)}">${ikonKat(k, 'sm')}<span class="grow"><span class="title d-block">${escapeHtml(k.nama)}</span><span class="sub"><span>${escapeHtml([tglPendek(t.tanggal), t.catatan].filter(Boolean).join(' · '))}</span></span></span>${nominalTrx(t)}</label>`; }).join('')}</div>
+    ${rows.length > p.tampil ? `<div class="lanjut"><button type="button" class="btn btn-secondary ripple-host" data-action="pindah-lagi">Tampilkan ${Math.min(PINDAH_TAMPIL, rows.length - p.tampil)} lagi</button></div>` : ''}`;
+  tandaiPindah();
+}
+/** Yang benar-benar akan pindah: dicentang, dan belum berada di kategori tujuan. */
+const akanPindah = () => { const p = state.pindah; return barisPindah().filter(t => p.pilih.has(t.id) && t.idKategori !== p.ke); };
+function tandaiPindah() {
+  const p = state.pindah, n = akanPindah().length, bisa = barisPindah().filter(t => t.idKategori !== p.ke).length;
+  $('pindahIsi').querySelectorAll('.pindah-baris input').forEach(c => { c.disabled = c.dataset.kat === p.ke; c.checked = !c.disabled && p.pilih.has(c.value); });
+  $('pindahPilih').hidden = !bisa;
+  $('pindahJumlah').textContent = n ? `${formatAngka(n)} dicentang` : 'Belum dicentang';
+  $('pindahSemua').textContent = n && n === bisa ? 'Kosongkan' : `Centang semua (${formatAngka(bisa)})`;
+  $('formModalSave').textContent = n ? `Pindahkan ${formatAngka(n)} pemasukan` : 'Pindahkan'; $('formModalSave').disabled = false;
+}
+function pindahSemua() {
+  const p = state.pindah, bisa = barisPindah().filter(t => t.idKategori !== p.ke), penuh = akanPindah().length === bisa.length;
+  p.pilih = new Set(penuh ? [] : bisa.map(t => t.id)); galat('pindahKe', ''); tandaiPindah();
+}
+/** Kembalikan daftar kategori asalnya, untuk Urungkan. Baris yang sudah dihapus dari perangkat lain dilewati. */
+function pindahkan(daftar) {
+  const ubah = daftar.map(d => ({ t: cariTrx(d.id), ke: d.idKategori })).filter(x => x.t && x.t.idKategori !== x.ke);
+  if (ubah.length) Antre.sekaligus(() => ubah.forEach(({ t, ke }) => Antre.simpanTrx({ id: t.id, tanggal: t.tanggal, jenis: t.jenis, idKategori: ke, nominal: t.nominal, catatan: t.catatan }, t)));
+  return ubah.map(({ t }) => ({ id: t.id, idKategori: t.idKategori }));
+}
+function kirimPindah() {
+  const p = state.pindah; if (!p || !sesi) return;
+  if (!semuaTermuat()) return muatPindah();                                   // ada data baru dari perangkat lain selagi jendela ini terbuka
+  const rows = akanPindah();
+  if (!galat('pindahKe', !p.pilih.size ? 'Centang dulu pemasukannya.' : !p.ke ? 'Pilih kategori tujuan.' : !rows.length ? 'Yang dicentang sudah ada di kategori itu.' : '')) return $(p.pilih.size ? 'pindahKe' : 'pindahSemua').focus();
+  if (p.ke.startsWith('siap:')) p.ke = tambahSiap(p.ke.slice(5)) || '';
+  if (!p.ke) return gambarPindah();
+  const nama = kat(p.ke).nama, asal = pindahkan(rows.map(t => ({ id: t.id, idKategori: p.ke }))), jumlah = `${formatAngka(asal.length)} pemasukan`;
+  p.pilih = new Set(); gambarPindah(); $('formModalBody').scrollTop = 0;
+  // Server menolak pemindahan ke kategori yang disembunyikan, jadi Urungkan hanya ditawarkan bila semua asalnya masih aktif.
+  const bisaUrung = asal.every(a => kat(a.idKategori).status === 'aktif');
+  showToast(`Dipindahkan ke ${nama}`, jumlah, 'success', 7000, bisaUrung && { label: 'Urungkan', jalan: () => { if (!sesi) return; pindahkan(asal); if (state.pindah) gambarPindah(); showToast('Dikembalikan ke kategori semula', jumlah, 'success'); } });
 }
 
 // ════════════════════════════════════════════════════════
@@ -1366,6 +1459,8 @@ const ACTIONS = {
   'unduh-pdf': el => unduh(el, 'pdf'), 'unduh-excel': el => unduh(el, 'excel'),
   'tambah-kategori': () => openKategoriForm(), 'ubah-kategori': el => openKategoriForm(el.dataset.id),
   'hapus-kategori': el => hapusKategori(el.dataset.id), 'aktifkan-kategori': el => aktifkanKategori(el.dataset.id),
+  'tambah-siap': el => { if (tambahSiap(el.dataset.nama)) showToast('Kategori ditambahkan', el.dataset.nama, 'success'); },
+  'pindah-pemasukan': openPindah, 'pindah-semua': pindahSemua, 'pindah-lagi': () => { state.pindah.tampil += PINDAH_TAMPIL; gambarPindah(); },
   'ganti-pin': openGantiPin, 'simpan-atur': simpanAtur, 'batal-atur': renderPengaturan
 };
 function setPeriode(p) { state.periode = p; const seg = $('periodeSeg'); selectSegment(seg, seg.querySelector(`[data-periode="${p}"]`)); }

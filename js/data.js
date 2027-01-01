@@ -191,7 +191,9 @@ const Antre = {
   },
   menunggu() { return this.isi.filter(o => o.status !== 'ditolak').length; },
   _tambah(op) { const o = Object.assign({ status: 'antre', coba: 0, waktu: new Date().toISOString() }, op, { kode: idBaru('op') }); this.isi.push(o); this._ubah(); return o; },
-  _ubah() { epoch++; this.simpan(); dataBerubah(); gambarSinkron(); this.jalan(); },
+  _ubah() { if (this._tahan) return; epoch++; this.simpan(); dataBerubah(); gambarSinkron(); this.jalan(); },
+  /** [REV 2027-01-01] Banyak perubahan sekaligus: layar cukup digambar sekali, pengirimannya tetap lewat antrean yang sama. */
+  sekaligus(fn) { this._tahan = true; try { fn(); } finally { this._tahan = false; } this._ubah(); },
   /** t = isi baru, lama = baris yang tampil sebelumnya (null untuk catatan baru) */
   simpanTrx(t, lama) {
     const tunggu = this.isi.find(o => o.aksi === 'simpanTransaksi' && o.data.id === t.id && o.status !== 'kirim');

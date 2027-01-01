@@ -785,7 +785,7 @@
     [
      "isi",
      "#katAnggaran",
-     "3000000"
+     "100000"
     ],
     [
      "klik",
@@ -796,17 +796,17 @@
      "[data-section=beranda]"
     ],
     [
-     "harapTidakAda",
-     "#bannerAnggaran"
+     "harap",
+     "#bannerAnggaran",
+     "Belanja Dapur"
     ],
     [
      "klik",
      "[data-action=geser-bulan]"
     ],
     [
-     "harap",
-     "#bannerAnggaran",
-     "Belanja Dapur"
+     "harapTidakAda",
+     "#bannerAnggaran"
     ]
    ]
   },
@@ -871,10 +871,114 @@
      "Pengaturan tersimpan"
     ]
    ]
+  },
+  {
+   "nama": "tambah kategori pemasukan siap pakai",
+   "langkah": [
+    [
+     "buka",
+     ""
+    ],
+    [
+     "klik",
+     "[data-section=kategori]"
+    ],
+    [
+     "klik",
+     "#katSeg [data-jenis=masuk]"
+    ],
+    [
+     "klik",
+     ".siap[data-nama=Hadiah]"
+    ],
+    [
+     "harap",
+     "#katMasuk .list",
+     "Hadiah"
+    ],
+    [
+     "harapTidakAda",
+     ".siap[data-nama=Hadiah]"
+    ],
+    [
+     "klik",
+     "[data-action=catat]"
+    ],
+    [
+     "tunggu",
+     "300"
+    ],
+    [
+     "klik",
+     "#jenisSeg [data-jenis=masuk]"
+    ],
+    [
+     "harap",
+     "#katGrid",
+     "Hadiah"
+    ]
+   ]
+  },
+  {
+   "nama": "pindahkan pemasukan lama lalu urungkan",
+   "langkah": [
+    [
+     "buka",
+     ""
+    ],
+    [
+     "klik",
+     "[data-section=kategori]"
+    ],
+    [
+     "klik",
+     "#katSeg [data-jenis=masuk]"
+    ],
+    [
+     "klik",
+     "[data-action=pindah-pemasukan]"
+    ],
+    [
+     "tunggu",
+     "400"
+    ],
+    [
+     "klik",
+     ".pindah-baris:has-text(\"5 Nov 2026\")"
+    ],
+    [
+     "pilih",
+     "#pindahKe",
+     "siap:Honor"
+    ],
+    [
+     "klik",
+     "#formModalSave"
+    ],
+    [
+     "harap",
+     ".pindah-baris:has-text(\"5 Nov 2026\")",
+     "Honor"
+    ],
+    [
+     "harap",
+     ".toast-card",
+     "1 pemasukan"
+    ],
+    [
+     "klik",
+     ".t-aksi"
+    ],
+    [
+     "harap",
+     ".pindah-baris:has-text(\"5 Nov 2026\")",
+     "Gaji"
+    ]
+   ]
   }
  ],
- "versi": "1.2.0",
- "tanggal": "2026-12-30",
+ "versi": "1.3.0",
+ "tanggal": "2027-01-01",
  "sidik": {
   "backend/Inti.gs": "153d2a7cb385c351",
   "backend/Keuangan.gs": "165a72392b8b5b7c",
@@ -882,15 +986,15 @@
   "backend/Migrasi.gs": "15b09e7258aa2891",
   "backend/Sistem.gs": "81a0bd7e5f483fed",
   "backend/appsscript.json": "95e4a344b89251a6",
-  "frontend/css/style.css": "bc6b3275bf84fc1a",
-  "frontend/index.html": "460ad4c491687548",
-  "frontend/js/app.js": "2b116b41baaa9512",
+  "frontend/css/style.css": "0af7e4b521da16df",
+  "frontend/index.html": "48cf02e0736e27bf",
+  "frontend/js/app.js": "00125b1d4e961a70",
   "frontend/js/contoh.js": "739518b054011bbf",
-  "frontend/js/data.js": "cd35c39a28ab4236",
+  "frontend/js/data.js": "0aa780ee6b7fee54",
   "frontend/js/logika.js": "42d118d83f327606",
   "frontend/js/tema.js": "429c231e0ca9a2f4",
   "frontend/js/unduh.js": "973ed2ebfb2af139",
   "frontend/manifest.json": "6516daa9c96875aa",
-  "frontend/sw.js": "fb3f38ced1a11b20"
+  "frontend/sw.js": "3c9e1abe4f5a7f81"
  }
 }
